@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>BudgetWise - Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-tint": "#006d41",
+                    "surface": "#f8f9ff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-tertiary-fixed": "#171c1f",
+                    "secondary": "#565e74",
+                    "surface-container": "#e5eeff",
+                    "on-tertiary": "#ffffff",
+                    "primary": "#006a3f",
+                    "error-container": "#ffdad6",
+                    "on-secondary-container": "#5c647a",
+                    "tertiary-fixed-dim": "#c3c7cb",
+                    "on-tertiary-container": "#fbfcff",
+                    "secondary-container": "#dae2fd",
+                    "surface-variant": "#d3e4fe",
+                    "on-secondary": "#ffffff",
+                    "primary-container": "#068651",
+                    "surface-container-low": "#eff4ff",
+                    "tertiary-fixed": "#dfe3e7",
+                    "on-primary-fixed-variant": "#00522f",
+                    "tertiary": "#585d60",
+                    "inverse-surface": "#213145",
+                    "surface-container-highest": "#d3e4fe",
+                    "secondary-fixed": "#dae2fd",
+                    "surface-container-high": "#dce9ff",
+                    "tertiary-container": "#707579",
+                    "secondary-fixed-dim": "#bec6e0",
+                    "on-primary": "#ffffff",
+                    "surface-bright": "#f8f9ff",
+                    "inverse-on-surface": "#eaf1ff",
+                    "primary-fixed-dim": "#73db9e",
+                    "background": "#f8f9ff",
+                    "on-primary-container": "#f6fff5",
+                    "primary-fixed": "#8ff8b8",
+                    "on-tertiary-fixed-variant": "#43474b",
+                    "on-secondary-fixed-variant": "#3f465c",
+                    "surface-dim": "#cbdbf5",
+                    "on-surface": "#0b1c30",
+                    "on-secondary-fixed": "#131b2e",
+                    "on-background": "#0b1c30",
+                    "error": "#ba1a1a",
+                    "on-primary-fixed": "#002110",
+                    "on-error-container": "#93000a",
+                    "outline": "#6e7a70",
+                    "outline-variant": "#bdcabe",
+                    "on-surface-variant": "#3e4941",
+                    "inverse-primary": "#73db9e",
+                    "on-error": "#ffffff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "container-margin": "1rem",
+                    "section-padding": "1.25rem",
+                    "element-gap-lg": "1.5rem",
+                    "element-gap-sm": "0.5rem",
+                    "stack-gap": "1rem"
+            },
+            "fontFamily": {
+                    "body-lg": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "headline-md": ["Manrope"],
+                    "headline-lg": ["Manrope"],
+                    "label-md": ["Inter"],
+                    "headline-xl": ["Manrope"]
+            },
+            "fontSize": {
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "headline-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-xl": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        /* Ambient depth for main card */
+        .ambient-shadow {
+            box-shadow: 0 4px 12px rgba(11, 28, 48, 0.1);
+        }
+        
+        /* Progress bar animation */
+        .progress-fill {
+            transition: width 1s ease-out;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-md min-h-screen pb-[80px]">
+<!-- Top App Bar (Web Anchor, Mobile Header) -->
+<header class="w-full top-0 sticky z-40 bg-surface dark:bg-background shadow-sm flex justify-between items-center px-container-margin py-2 w-full h-[64px]">
+<button aria-label="Menu" class="text-primary dark:text-primary-fixed hover:opacity-80 transition-opacity active:scale-95 transition-transform">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">menu</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-primary dark:text-primary-fixed tracking-tight">BudgetWise</h1>
+<button aria-label="Profile" class="hover:opacity-80 transition-opacity active:scale-95 transition-transform rounded-full overflow-hidden w-[32px] h-[32px] border border-outline-variant">
+<img alt="student profile picture" class="object-cover w-full h-full" data-alt="A close up, friendly portrait of a college student in their early 20s. They are wearing casual, bright, modern clothing. The lighting is soft, natural, and highly flattering, creating a clean, modern aesthetic suitable for a profile avatar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuARCHjQNczN2vI7sOJDyuZpRmmX4jYe5I3GTTm7FhR9QAGtMyTE-7LCrKFW9k8JDwc_hl_9Q_42Fkw9cBWKC64v2FIV12kD-MviyhmbYR9QPw5OTit92saIMgasX1DfEGGAXO6ybu56Z3XTEFeHOe0zdC4tpPhlQ414ettXTHyX3rm-5T80x1bl4chu7py4n14cs7GiRSWSMXYYKTgzaLkFHo96gT1zwFhWu9WtV46uwf4yOvhHajrW3g"/>
+</button>
+</header>
+<!-- Main Canvas -->
+<main class="max-w-3xl mx-auto px-container-margin py-section-padding space-y-stack-gap">
+<!-- Welcome & Date -->
+<section class="mb-element-gap-lg">
+<h2 class="font-headline-md text-headline-md text-on-surface">Hello, Alex 👋</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">October 24, 2024</p>
+</section>
+<!-- Primary Financial Card (Level 2 Elevation) -->
+<section class="bg-surface-container-lowest rounded-xl p-[20px] ambient-shadow relative overflow-hidden border border-[#E2E8F0]">
+<!-- Subtle background accent -->
+<div class="absolute -right-10 -top-10 w-32 h-32 bg-primary-container rounded-full blur-3xl opacity-20 pointer-events-none"></div>
+<div class="flex flex-col space-y-2 relative z-10">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Available Balance</span>
+<div class="font-headline-xl text-headline-xl text-primary">$1,245.50</div>
+<div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-surface-variant">
+<div>
+<div class="flex items-center text-on-surface-variant mb-1">
+<span class="material-symbols-outlined text-[16px] mr-1 text-primary-fixed-dim">arrow_downward</span>
+<span class="font-body-sm text-body-sm">Income</span>
+</div>
+<div class="font-label-md text-label-md text-on-surface">$2,400.00</div>
+</div>
+<div>
+<div class="flex items-center text-on-surface-variant mb-1">
+<span class="material-symbols-outlined text-[16px] mr-1 text-error">arrow_upward</span>
+<span class="font-body-sm text-body-sm">Expenses</span>
+</div>
+<div class="font-label-md text-label-md text-on-surface">$1,154.50</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Quick Actions Grid -->
+<section class="grid grid-cols-2 gap-4">
+<button class="flex items-center justify-center bg-primary text-on-primary rounded-lg py-[12px] px-4 font-label-md text-label-md shadow-sm hover:opacity-90 active:scale-95 transition-all w-full">
+<span class="material-symbols-outlined mr-2 text-[20px]" style="font-variation-settings: 'FILL' 1;">remove_circle</span>
+                Add Expense
+            </button>
+<button class="flex items-center justify-center bg-transparent border-2 border-primary text-primary rounded-lg py-[12px] px-4 font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all w-full">
+<span class="material-symbols-outlined mr-2 text-[20px]">add_circle</span>
+                Add Income
+            </button>
+</section>
+<!-- Monthly Budget Progress -->
+<section class="bg-surface-container-lowest rounded-xl p-[20px] shadow-sm border border-[#E2E8F0] mt-element-gap-lg">
+<div class="flex justify-between items-end mb-3">
+<div>
+<h3 class="font-label-md text-label-md text-on-surface">Monthly Spend Limit</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">75% of $1,500 used</p>
+</div>
+<div class="font-label-md text-label-md text-primary">$345.50 left</div>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-surface-variant rounded-full h-3 overflow-hidden">
+<div class="bg-primary h-3 rounded-full progress-fill" style="width: 75%;"></div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 text-right">Resets in 7 days</p>
+</section>
+<!-- Recent Transactions -->
+<section class="mt-element-gap-lg pb-container-margin">
+<div class="flex justify-between items-center mb-4">
+<h3 class="font-headline-md text-headline-md text-on-surface">Recent Transactions</h3>
+<button class="font-label-sm text-label-sm text-primary hover:underline">See All</button>
+</div>
+<div class="space-y-[8px]">
+<!-- Item 1 -->
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-[#E2E8F0] hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">restaurant</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Campus Cafe</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Today, 12:30 PM</div>
+</div>
+</div>
+<div class="font-label-md text-label-md text-on-surface">-$12.50</div>
+</div>
+<!-- Item 2 -->
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-[#E2E8F0] hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface">University Bookstore</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Yesterday</div>
+</div>
+</div>
+<div class="font-label-md text-label-md text-on-surface">-$85.00</div>
+</div>
+<!-- Item 3 -->
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-[#E2E8F0] hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">work</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Tutoring Gig</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Oct 22, 2024</div>
+</div>
+</div>
+<div class="font-label-md text-label-md text-primary">+$120.00</div>
+</div>
+<!-- Item 4 -->
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-[#E2E8F0] hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">train</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Transit Pass</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Oct 20, 2024</div>
+</div>
+</div>
+<div class="font-label-md text-label-md text-on-surface">-$45.00</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar (Mobile Shell) -->
+<nav aria-label="Bottom Navigation" class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-3 pb-safe bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline shadow-lg rounded-t-xl">
+<!-- Dashboard (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-full px-4 py-1 active:scale-90 transition-all duration-200" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-sm text-label-sm mt-1">Dashboard</span>
+</a>
+<!-- Add -->
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 rounded-full px-4 py-1 active:scale-90 transition-all duration-200" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[24px]">add_circle</span>
+<span class="font-label-sm text-label-sm mt-1">Add</span>
+</a>
+<!-- Budget -->
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 rounded-full px-4 py-1 active:scale-90 transition-all duration-200" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[24px]">account_balance_wallet</span>
+<span class="font-label-sm text-label-sm mt-1">Budget</span>
+</a>
+<!-- Insights -->
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 rounded-full px-4 py-1 active:scale-90 transition-all duration-200" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[24px]">insights</span>
+<span class="font-label-sm text-label-sm mt-1">Insights</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 rounded-full px-4 py-1 active:scale-90 transition-all duration-200" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[24px]">person</span>
+<span class="font-label-sm text-label-sm mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

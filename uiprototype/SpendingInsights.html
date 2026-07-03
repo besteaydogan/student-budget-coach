@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Spending Insights</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-tint": "#006d41",
+                      "surface": "#f8f9ff",
+                      "surface-container-lowest": "#ffffff",
+                      "on-tertiary-fixed": "#171c1f",
+                      "secondary": "#565e74",
+                      "surface-container": "#e5eeff",
+                      "on-tertiary": "#ffffff",
+                      "primary": "#006a3f",
+                      "error-container": "#ffdad6",
+                      "on-secondary-container": "#5c647a",
+                      "tertiary-fixed-dim": "#c3c7cb",
+                      "on-tertiary-container": "#fbfcff",
+                      "secondary-container": "#dae2fd",
+                      "surface-variant": "#d3e4fe",
+                      "on-secondary": "#ffffff",
+                      "primary-container": "#068651",
+                      "surface-container-low": "#eff4ff",
+                      "tertiary-fixed": "#dfe3e7",
+                      "on-primary-fixed-variant": "#00522f",
+                      "tertiary": "#585d60",
+                      "inverse-surface": "#213145",
+                      "surface-container-highest": "#d3e4fe",
+                      "secondary-fixed": "#dae2fd",
+                      "surface-container-high": "#dce9ff",
+                      "tertiary-container": "#707579",
+                      "secondary-fixed-dim": "#bec6e0",
+                      "on-primary": "#ffffff",
+                      "surface-bright": "#f8f9ff",
+                      "inverse-on-surface": "#eaf1ff",
+                      "primary-fixed-dim": "#73db9e",
+                      "background": "#f8f9ff",
+                      "on-primary-container": "#f6fff5",
+                      "primary-fixed": "#8ff8b8",
+                      "on-tertiary-fixed-variant": "#43474b",
+                      "on-secondary-fixed-variant": "#3f465c",
+                      "surface-dim": "#cbdbf5",
+                      "on-surface": "#0b1c30",
+                      "on-secondary-fixed": "#131b2e",
+                      "on-background": "#0b1c30",
+                      "error": "#ba1a1a",
+                      "on-primary-fixed": "#002110",
+                      "on-error-container": "#93000a",
+                      "outline": "#6e7a70",
+                      "outline-variant": "#bdcabe",
+                      "on-surface-variant": "#3e4941",
+                      "inverse-primary": "#73db9e",
+                      "on-error": "#ffffff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-margin": "1rem",
+                      "section-padding": "1.25rem",
+                      "element-gap-lg": "1.5rem",
+                      "element-gap-sm": "0.5rem",
+                      "stack-gap": "1rem"
+              },
+              "fontFamily": {
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "headline-xl": [
+                              "Manrope"
+                      ]
+              },
+              "fontSize": {
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-md": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-xl": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        body {
+            background-color: #f8f9ff;
+            color: #0b1c30;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 12px rgba(11, 28, 48, 0.05);
+        }
+        
+        /* Simple chart placeholder styles */
+        .trend-line {
+            stroke: #006a3f;
+            stroke-width: 3;
+            fill: none;
+            stroke-linecap: round;
+        }
+        
+        .trend-area {
+            fill: url(#trend-gradient);
+            opacity: 0.2;
+        }
+        
+        .chart-grid {
+            stroke: #e2e8f0;
+            stroke-width: 1;
+            stroke-dasharray: 4;
+        }
+        
+        .donut-segment-1 { stroke: #006a3f; stroke-width: 16; fill: none; stroke-dasharray: 60 100; stroke-dashoffset: 0; }
+        .donut-segment-2 { stroke: #73db9e; stroke-width: 16; fill: none; stroke-dasharray: 25 100; stroke-dashoffset: -60; }
+        .donut-segment-3 { stroke: #bec6e0; stroke-width: 16; fill: none; stroke-dasharray: 15 100; stroke-dashoffset: -85; }
+        
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface font-body-md text-on-surface pb-24 md:pb-8">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky bg-surface dark:bg-background shadow-sm z-40 hidden md:flex flex justify-between items-center px-container-margin py-2 w-full">
+<div class="flex items-center gap-4">
+<button class="hover:opacity-80 transition-opacity active:scale-95 transition-transform text-on-surface-variant dark:text-outline-variant">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed">menu</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-primary dark:text-primary-fixed font-bold tracking-tight">BudgetWise</h1>
+</div>
+<nav class="hidden md:flex gap-6 items-center">
+<a class="text-on-surface-variant dark:text-outline-variant hover:opacity-80 transition-opacity font-label-md text-label-md" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-outline-variant hover:opacity-80 transition-opacity font-label-md text-label-md" href="#">Budget</a>
+<a class="text-primary dark:text-primary-fixed font-label-md text-label-md" href="#">Insights</a>
+</nav>
+<button class="w-8 h-8 rounded-full overflow-hidden hover:opacity-80 transition-opacity active:scale-95 transition-transform">
+<img alt="student profile picture" class="object-cover w-full h-full" data-alt="A close up portrait of a young college student with a bright, welcoming smile. The lighting is soft and natural, emphasizing a clean, modern aesthetic suitable for a professional yet approachable profile picture. The background is a slightly blurred, light neutral gray to keep the focus entirely on the subject." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMarBhBsx_Q25tcFrofjiyO9P9qoGUN3xZIomlfZ8rLqp4YevTKc3makjzXmhuS-0Hewc5-zxEePXJ-pSYF3b9QjXiQrwqHcDTgG8EzYHOOEFqlPlQXtbtXWDrCgaD_Vjz-cx8KYnsebfkWIbPIvAJfa4qnjg497Jvjkes2Vrh-u_BnSEwyjL-C7lk3qvpSqv8mfuSnmg75P18zDgJwtzpXJm5TFa63T5IHx4RSEyF_dQLttzOWs1Zgw"/>
+</button>
+</header>
+<!-- Mobile Header -->
+<header class="md:hidden flex justify-between items-center px-container-margin py-4 sticky top-0 bg-surface/90 backdrop-blur-md z-40">
+<h1 class="font-headline-lg text-headline-lg text-primary font-bold tracking-tight">Insights</h1>
+<div class="flex gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">calendar_today</span>
+</button>
+</div>
+</header>
+<main class="px-container-margin max-w-4xl mx-auto space-y-stack-gap mt-4">
+<!-- Time Filter -->
+<div class="flex overflow-x-auto gap-2 pb-2 hide-scrollbar">
+<button class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm whitespace-nowrap">This Month</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap hover:bg-surface-container-low">Last Month</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap hover:bg-surface-container-low">3 Months</button>
+<button class="px-4 py-2 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap hover:bg-surface-container-low">Year to Date</button>
+</div>
+<!-- Summary Metric -->
+<div class="text-center py-6">
+<p class="font-body-sm text-body-sm text-on-surface-variant uppercase tracking-wider">Total Spent</p>
+<h2 class="font-headline-xl text-headline-xl text-on-surface mt-1">$1,248.50</h2>
+<div class="inline-flex items-center gap-1 mt-2 bg-primary-container/20 text-primary-container px-3 py-1 rounded-full">
+<span class="material-symbols-outlined text-[16px]">trending_down</span>
+<span class="font-label-sm text-label-sm">12% vs last month</span>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-gap">
+<!-- Trend Chart Card -->
+<div class="bg-surface-container-lowest rounded-xl p-5 card-shadow border border-outline-variant/30 md:col-span-2">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-headline-md text-headline-md text-on-surface">Daily Spending</h3>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+<div class="h-48 w-full relative">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 400 150">
+<defs>
+<lineargradient id="trend-gradient" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#006a3f" stop-opacity="0.4"></stop>
+<stop offset="100%" stop-color="#006a3f" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<!-- Grid Lines -->
+<line class="chart-grid" x1="0" x2="400" y1="25" y2="25"></line>
+<line class="chart-grid" x1="0" x2="400" y1="75" y2="75"></line>
+<line class="chart-grid" x1="0" x2="400" y1="125" y2="125"></line>
+<!-- Data Line -->
+<path class="trend-line" d="M0,130 Q40,110 80,120 T160,80 T240,90 T320,40 T400,60"></path>
+<!-- Area Fill -->
+<path class="trend-area" d="M0,130 Q40,110 80,120 T160,80 T240,90 T320,40 T400,60 L400,150 L0,150 Z"></path>
+<!-- Data Points -->
+<circle cx="160" cy="80" fill="#ffffff" r="4" stroke="#006a3f" stroke-width="2"></circle>
+<circle cx="320" cy="40" fill="#ffffff" r="5" stroke="#006a3f" stroke-width="3"></circle>
+<!-- Tooltip line -->
+<line opacity="0.5" stroke="#006a3f" stroke-dasharray="3" stroke-width="1" x1="320" x2="320" y1="40" y2="150"></line>
+</svg>
+<!-- Floating Tooltip -->
+<div class="absolute top-2 right-12 bg-inverse-surface text-inverse-on-surface px-3 py-2 rounded-lg text-xs font-medium shadow-lg transform -translate-x-1/2 flex flex-col items-center">
+<span>$85.20</span>
+<span class="text-tertiary-fixed-dim text-[10px]">Oct 14</span>
+</div>
+</div>
+<div class="flex justify-between mt-2 text-on-surface-variant font-body-sm text-body-sm px-2">
+<span>Oct 1</span>
+<span>Oct 8</span>
+<span>Oct 15</span>
+<span>Oct 22</span>
+</div>
+</div>
+<!-- Category Breakdown -->
+<div class="bg-surface-container-lowest rounded-xl p-5 card-shadow border border-outline-variant/30 flex flex-col">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6">Top Categories</h3>
+<div class="flex items-center justify-center flex-1 py-4 relative">
+<svg class="w-32 h-32 transform -rotate-90" viewbox="0 0 100 100">
+<circle class="donut-segment-3" cx="50" cy="50" r="40"></circle>
+<circle class="donut-segment-2" cx="50" cy="50" r="40"></circle>
+<circle class="donut-segment-1" cx="50" cy="50" r="40"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+<span class="font-headline-md text-headline-md text-on-surface">3</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Main</span>
+</div>
+</div>
+<div class="space-y-3 mt-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-primary"></div>
+<span class="font-body-md text-body-md text-on-surface">Food &amp; Dining</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">60%</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-primary-fixed-dim"></div>
+<span class="font-body-md text-body-md text-on-surface">Housing</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">25%</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-secondary-fixed-dim"></div>
+<span class="font-body-md text-body-md text-on-surface">Transport</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">15%</span>
+</div>
+</div>
+</div>
+<!-- Smart Tips -->
+<div class="bg-surface-container-low rounded-xl p-5 card-shadow border border-primary/10 flex flex-col relative overflow-hidden">
+<!-- Decorative background element -->
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary-container/10 rounded-bl-full -z-10"></div>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-primary-container">lightbulb</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Smart Tips</h3>
+</div>
+<div class="space-y-4 flex-1">
+<div class="bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/50">
+<p class="font-body-md text-body-md text-on-surface">You spent <strong class="text-primary-container">15% less</strong> on Food this month. Great job sticking to your meal prep plan!</p>
+</div>
+<div class="bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/50">
+<p class="font-body-md text-body-md text-on-surface">Subscriptions are up slightly. Review active services in your profile to optimize.</p>
+<button class="mt-2 text-primary font-label-md text-label-md hover:underline">Review Subscriptions</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-3 pb-safe bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline shadow-lg rounded-t-xl">
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 active:scale-90 transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span class="font-label-sm text-label-sm mt-1">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 active:scale-90 transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">add_circle</span>
+<span class="font-label-sm text-label-sm mt-1">Add</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 active:scale-90 transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">account_balance_wallet</span>
+<span class="font-label-sm text-label-sm mt-1">Budget</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-full px-4 py-1 hover:bg-secondary-container/50 dark:hover:bg-secondary/50 active:scale-90 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">insights</span>
+<span class="font-label-sm text-label-sm mt-1">Insights</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-secondary-container dark:text-secondary-fixed-dim hover:bg-secondary-container/50 dark:hover:bg-secondary/50 active:scale-90 transition-all duration-200 p-2 rounded-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">person</span>
+<span class="font-label-sm text-label-sm mt-1">Profile</span>
+</a>
+</nav>
+</body></html>
