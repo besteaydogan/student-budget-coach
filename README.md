@@ -1,0 +1,29 @@
+# Student Budget Coach
+
+Student Budget Coach, öğrencilerin gelir ve giderlerini daha kolay takip etmelerine yardımcı olacak bir bütçe yönetimi uygulamasıdır. MVP kapsamında temel kayıt, takip ve özetleme akışları hazırlanacaktır. Sprint ve görev takibi Notion üzerinden yapılacaktır.
+
+## MVP Kapsamı
+
+- Gelir/gider kaydı
+- Kategori bazlı harcama takibi
+- Aylık bütçe hedefi
+- Basit özet ekranı
+
+## Klasör Yapısı
+
+```text
+student-budget-coach/
+├── README.md
+├── mobile/
+│   └── README.md
+├── backend/
+│   └── README.md
+└── docs/
+    └── project-overview.md
+```
+
+## Kullanılacak Teknolojiler
+
+- Mobile: React Native / Expo
+- Backend: FastAPI
+- Database/Auth: Supabase
