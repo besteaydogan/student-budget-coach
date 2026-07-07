@@ -1,7 +1,12 @@
 # Mobile
 
-Bu klasör React Native / Expo mobil uygulamasını içerecek.
+Bu klasör React Native / Expo mobil uygulamasını içerir.
 
-İleride screens, navigation, components, api client ve state yönetimi eklenecek.
+## Çalıştırma
 
-Şimdilik scaffold yapılmayacak.
+```bash
+pnpm install
+pnpm start
+```
+
+Supabase Auth ve FastAPI bağlantısı ilerleyen görevlerde eklenecek.
