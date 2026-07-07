@@ -37,6 +37,7 @@ Mobile/frontend bağımlılık yönetiminde `pnpm` kullanılacaktır. `npm insta
 ```bash
 cd mobile
 pnpm install
+pnpm start
 
 cd ../backend
 python -m venv .venv
