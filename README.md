@@ -32,7 +32,15 @@ student-budget-coach/
 
 Mobile/frontend bağımlılık yönetiminde `pnpm` kullanılacaktır. `npm install` veya `yarn` yerine `pnpm install` tercih edilecek; takım içinde lockfile tutarlılığı için tek package manager standardı korunacaktır.
 
+## Development Setup
+
 ```bash
 cd mobile
 pnpm install
+
+cd ../backend
+python -m venv .venv
+pip install -r requirements.txt
 ```
+
+Detaylar için `mobile/README.md` ve `backend/README.md` dosyalarına bakın.
