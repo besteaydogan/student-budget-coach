@@ -27,3 +27,12 @@ student-budget-coach/
 - Mobile: React Native / Expo
 - Backend: FastAPI
 - Database/Auth: Supabase
+
+## Package Manager
+
+Mobile/frontend bağımlılık yönetiminde `pnpm` kullanılacaktır. `npm install` veya `yarn` yerine `pnpm install` tercih edilecek; takım içinde lockfile tutarlılığı için tek package manager standardı korunacaktır.
+
+```bash
+cd mobile
+pnpm install
+```
