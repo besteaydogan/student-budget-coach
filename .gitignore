@@ -15,3 +15,4 @@ dist/
 web-build/
 
 *.log
+.codex

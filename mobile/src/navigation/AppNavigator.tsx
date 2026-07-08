@@ -7,7 +7,8 @@ import {
   DashboardScreen,
   InsightsScreen,
   LoginScreen,
-  ProfileScreen
+  ProfileScreen,
+  RegisterScreen
 } from "../screens";
 import type { RootStackParamList } from "../types/navigation";
 import { routes } from "./routes";
@@ -31,7 +32,12 @@ export function AppNavigator() {
         <Stack.Screen
           component={LoginScreen}
           name={routes.login}
-          options={{ title: "Login" }}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          component={RegisterScreen}
+          name={routes.register}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           component={DashboardScreen}

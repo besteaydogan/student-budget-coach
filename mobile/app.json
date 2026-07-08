@@ -15,11 +15,14 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#f7fbf7"
+        "backgroundColor": "#f8f9ff"
       }
     },
     "web": {
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      "expo-font"
+    ]
   }
 }
