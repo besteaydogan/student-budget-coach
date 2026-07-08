@@ -19,7 +19,8 @@ student-budget-coach/
 ├── backend/
 │   └── README.md
 └── docs/
-    └── project-overview.md
+    ├── project-overview.md
+    └── ui-workflow.md
 ```
 
 ## Kullanılacak Teknolojiler
@@ -45,3 +46,5 @@ pip install -r requirements.txt
 ```
 
 Detaylar için `mobile/README.md` ve `backend/README.md` dosyalarına bakın.
+
+UI tasarım doğruluğu ve prototip referanslarıyla çalışma notları için `docs/ui-workflow.md` dosyasına bakın.
