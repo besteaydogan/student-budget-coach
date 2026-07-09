@@ -1,4 +1,5 @@
 export { AddExpenseScreen } from "./AddExpenseScreen";
+export { AddScreen } from "./AddScreen";
 export { AddIncomeScreen } from "./AddIncomeScreen";
 export { BudgetScreen } from "./BudgetScreen";
 export { DashboardScreen } from "./DashboardScreen";

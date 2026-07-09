@@ -2,6 +2,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import {
   AddExpenseScreen,
+  AddScreen,
   AddIncomeScreen,
   BudgetScreen,
   DashboardScreen,
@@ -43,6 +44,11 @@ export function AppNavigator() {
           component={DashboardScreen}
           name={routes.dashboard}
           options={{ title: "Dashboard" }}
+        />
+        <Stack.Screen
+          component={AddScreen}
+          name={routes.add}
+          options={{ title: "Add" }}
         />
         <Stack.Screen
           component={AddExpenseScreen}
