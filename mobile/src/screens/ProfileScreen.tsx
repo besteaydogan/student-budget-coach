@@ -248,7 +248,7 @@ function ProfileBottomNav({
     active?: boolean;
   }> = [
     { label: "Dashboard", icon: "dashboard", route: routes.dashboard },
-    { label: "Add", icon: "add-circle-outline", route: routes.addExpense },
+    { label: "Add", icon: "add-circle-outline", route: routes.add },
     { label: "Budget", icon: "account-balance-wallet", route: routes.budget },
     { label: "Insights", icon: "insights", route: routes.insights },
     { label: "Profile", icon: "person", route: routes.profile, active: true }
