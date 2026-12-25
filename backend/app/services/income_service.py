@@ -2,8 +2,12 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.schemas.common import DeleteResponse
-from app.schemas.income import IncomeCreate, IncomeListResponse, IncomeResponse
-from app.schemas.income import IncomeUpdate
+from app.schemas.income import (
+    IncomeCreate,
+    IncomeListResponse,
+    IncomeResponse,
+    IncomeUpdate,
+)
 
 
 def _sample_income() -> IncomeResponse:

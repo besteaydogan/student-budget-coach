@@ -2,8 +2,12 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.schemas.common import DeleteResponse
-from app.schemas.expense import ExpenseCreate, ExpenseListResponse, ExpenseResponse
-from app.schemas.expense import ExpenseUpdate
+from app.schemas.expense import (
+    ExpenseCreate,
+    ExpenseListResponse,
+    ExpenseResponse,
+    ExpenseUpdate,
+)
 
 
 def _sample_expense() -> ExpenseResponse:

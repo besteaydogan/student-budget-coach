@@ -18,6 +18,19 @@ Windows dışı sistemlerde virtualenv aktivasyonu:
 source .venv/bin/activate
 ```
 
+## Test
+
+Python 3.13 kullanılır.
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+pytest
+```
+
+Aynı kontroller her PR'da GitHub Actions üzerinde de çalışır (`.github/workflows/ci.yml`).
+
 ## Notlar
 
 - `GET /health` ve `GET /api/v1/health` health check endpointleridir.
