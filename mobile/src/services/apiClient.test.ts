@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiClient } from "./apiClient";
+import {
+  ApiError,
+  apiClient,
+  setAuthToken,
+  setUnauthorizedHandler
+} from "./apiClient";
 
 function mockResponse(status: number, body: unknown) {
   const text = typeof body === "string" ? body : JSON.stringify(body);
@@ -21,6 +26,8 @@ async function getError(): Promise<ApiError> {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  setAuthToken(null);
+  setUnauthorizedHandler(null);
 });
 
 describe("apiClient", () => {
@@ -83,5 +90,20 @@ describe("apiClient", () => {
     const error = await pending;
     expect(error.status).toBe(0);
     expect(error.message).toContain("too long");
+  });
+
+  it("reports a refused token, but not one replaced in the meantime", async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    setAuthToken("current");
+    mockResponse(401, { detail: "Not authenticated" });
+
+    await getError();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    const pending = getError();
+    setAuthToken("refreshed");
+    await pending;
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

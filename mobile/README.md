@@ -23,4 +23,4 @@ pnpm test
 - Tutar okuma ve yazma `src/utils/money.ts`, yerel gün ve ay `src/utils/date.ts` üzerinden yapılır. `toISOString()` ile gün hesaplanmaz.
 - Yükleniyor, hata ve boş durumlar için `src/components/StateViews.tsx` kullanılır.
 
-Supabase Auth ve FastAPI bağlantısı ilerleyen görevlerde eklenecek.
+Giriş yapabilmek için `.env.example` dosyasını `.env` olarak kopyalayıp Supabase adresini ve anon anahtarını yaz, sonra Expo'yu yeniden başlat. `service_role` anahtarı bu dosyaya konmaz.

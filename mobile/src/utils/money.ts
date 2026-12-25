@@ -37,3 +37,25 @@ export function formatCurrency(value: number): string {
 export function toAmountInput(value: number): string {
   return String(value).replace(".", ",");
 }
+
+/** The largest amount the API stores: 12 digits, two of them decimals. */
+const MAX_AMOUNT = 9_999_999_999.99;
+
+/** Explains what is wrong with a typed amount, or returns null. */
+export function getAmountError(value: string, label = "Amount"): string | null {
+  if (!value.trim()) {
+    return `${label} is required.`;
+  }
+
+  const amount = parseAmount(value);
+
+  if (amount === null) {
+    return `${label} must be a number like 1.234,50.`;
+  }
+
+  if (amount <= 0) {
+    return `${label} must be greater than 0.`;
+  }
+
+  return amount > MAX_AMOUNT ? `${label} is too large.` : null;
+}

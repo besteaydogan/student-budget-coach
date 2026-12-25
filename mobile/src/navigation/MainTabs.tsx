@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { BottomTabBar } from "../components/BottomTabBar";
-import { colors, spacing } from "../constants/theme";
+import { colors } from "../constants/theme";
 import {
   AddScreen,
   BudgetScreen,
@@ -30,7 +30,6 @@ export function MainTabs() {
         component={ProfileScreen}
         name={routes.profile}
         options={{
-          headerRightContainerStyle: { paddingRight: spacing.md },
           headerShadowVisible: false,
           headerShown: true,
           headerTintColor: "#102019",

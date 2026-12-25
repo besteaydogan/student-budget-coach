@@ -1,93 +1,146 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useLayoutEffect } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions
 } from "react-native";
+import { AuthTextInput } from "../components/AuthTextInput";
+import { FormMessage } from "../components/FormMessage";
+import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
+import { ErrorState, LoadingState } from "../components/StateViews";
 import { colors, fonts, spacing } from "../constants/theme";
+import { useAuthSession } from "../hooks/useAuthSession";
+import { useDashboardSummary, useProfile } from "../hooks/useMonthlyData";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import { routes } from "../navigation/routes";
-import { getMockProfileOverview } from "../services/profileMock";
+import { getAuthErrorMessage, logout } from "../services/authService";
+import { updateProfile } from "../services/profileApi";
+import { queryKeys } from "../services/queryClient";
+import type { DashboardSummary, Profile, UpdateProfileInput } from "../types/api";
 import type { MainTabScreenProps } from "../types/navigation";
+import { formatMonth, getLocalMonth } from "../utils/date";
+import { formatCurrency } from "../utils/money";
+
+/** The API refuses longer names. */
+const NAME_MAX_LENGTH = 120;
 
 type ProfileScreenProps = MainTabScreenProps<"Profile">;
 
-type SettingItem = {
-  label: string;
+type LinkItem = {
   icon: keyof typeof MaterialIcons.glyphMap;
-  disabled?: boolean;
-  badge?: string;
-  onPress?: () => void;
+  label: string;
+  onPress: () => void;
 };
-
-const profileOverview = getMockProfileOverview();
-
-const accountSettings: SettingItem[] = [
-  { label: "Personal Information", icon: "person-outline" },
-  { label: "Categories", icon: "category" },
-  { label: "Budget Settings", icon: "tune" },
-  { label: "Notification Preferences", icon: "notifications-none" }
-];
-
-const appSettings: SettingItem[] = [
-  { label: "Data & Privacy", icon: "lock-outline" },
-  { label: "Export Summary", icon: "file-download", disabled: true, badge: "Coming Soon" },
-  { label: "Help Center", icon: "help-outline" }
-];
 
 export function ProfileScreen({ navigation }: ProfileScreenProps) {
   const { width } = useWindowDimensions();
   const isCompact = width < 360;
+  const { session } = useAuthSession();
+  const profileQuery = useProfile();
+  const summaryQuery = useDashboardSummary(getLocalMonth());
+  const refresh = () =>
+    Promise.all([profileQuery.refetch(), summaryQuery.refetch()]);
+  const pull = usePullToRefresh(refresh);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const profile = profileQuery.data;
+  const summary = summaryQuery.data;
+  const error = profileQuery.error ?? summaryQuery.error;
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <Pressable
-          accessibilityLabel="Settings"
-          accessibilityRole="button"
-          hitSlop={10}
-          style={({ pressed }) => pressed && styles.headerIconPressed}
-        >
-          <MaterialIcons
-            color={colors.muted}
-            name="settings"
-            size={24}
-          />
-        </Pressable>
-      )
-    });
-  }, [navigation]);
+  async function handleSignOut() {
+    setSignOutError("");
+    setIsSigningOut(true);
 
-  function handleSignOut() {
-    // The login screen lives in the parent stack, not in the tabs.
-    navigation.getParent()?.reset({
-      index: 0,
-      routes: [{ name: routes.login }]
-    });
+    try {
+      // The navigator returns to login once the session is gone, and
+      // AuthSessionProvider clears the data cached for this account.
+      await logout();
+    } catch (reason) {
+      setSignOutError(getAuthErrorMessage(reason));
+    } finally {
+      setIsSigningOut(false);
+    }
   }
 
   return (
     <ScreenContainer edges={["left", "right"]}>
-      <View style={styles.screen}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.screen}
+      >
         <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-          ]}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              onRefresh={pull.onRefresh}
+              refreshing={pull.refreshing}
+              tintColor={colors.primary}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
-            <UserSummaryCard />
-            <BudgetSummaryCard />
-            <FinancialSummary isCompact={isCompact} />
-            <SettingsSection items={accountSettings} title="Account" />
-            <SettingsSection items={appSettings} title="App" />
+            {profile && summary ? (
+              <>
+                {isEditing ? (
+                  <ProfileForm
+                    onClose={() => setIsEditing(false)}
+                    profile={profile}
+                  />
+                ) : (
+                  <UserSummaryCard
+                    email={session?.user.email ?? ""}
+                    onEdit={() => setIsEditing(true)}
+                    profile={profile}
+                  />
+                )}
+                <BudgetSummaryCard summary={summary} />
+                <FinancialSummary isCompact={isCompact} summary={summary} />
+              </>
+            ) : error ? (
+              <ErrorState
+                message={error.message}
+                onRetry={() => void refresh()}
+              />
+            ) : (
+              <LoadingState />
+            )}
+
+            <LinkList
+              items={[
+                {
+                  icon: "receipt-long",
+                  label: "Transactions",
+                  onPress: () => navigation.navigate(routes.transactions)
+                },
+                {
+                  icon: "tune",
+                  label: "Budget Settings",
+                  onPress: () => navigation.navigate(routes.budget)
+                }
+              ]}
+            />
+
+            {signOutError ? (
+              <Text accessibilityRole="alert" style={styles.signOutError}>
+                {signOutError}
+              </Text>
+            ) : null}
             <Pressable
               accessibilityLabel="Sign Out"
               accessibilityRole="button"
+              disabled={isSigningOut}
               onPress={handleSignOut}
               style={({ pressed }) => [
                 styles.signOutButton,
@@ -95,78 +148,199 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
               ]}
             >
               <MaterialIcons color={colors.danger} name="logout" size={20} />
-              <Text style={styles.signOutText}>Sign Out</Text>
+              <Text style={styles.signOutText}>
+                {isSigningOut ? "Signing out..." : "Sign Out"}
+              </Text>
             </Pressable>
           </View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }
 
-function UserSummaryCard() {
+function UserSummaryCard({
+  email,
+  onEdit,
+  profile
+}: {
+  email: string;
+  onEdit: () => void;
+  profile: Profile;
+}) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, styles.userCard]}>
       <View style={styles.avatar}>
         <MaterialIcons color={colors.muted} name="person" size={34} />
       </View>
       <View style={styles.userTextWrap}>
         <Text numberOfLines={1} style={styles.userName}>
-          {profileOverview.user.fullName}
+          {profile.full_name}
         </Text>
         <Text numberOfLines={1} style={styles.userEmail}>
-          {profileOverview.user.email}
+          {email}
         </Text>
-        <View style={styles.planBadge}>
-          <Text style={styles.planBadgeText}>{profileOverview.user.plan}</Text>
-        </View>
+        <Text numberOfLines={1} style={styles.userEmail}>
+          {profile.school_name ?? "No school added"}
+        </Text>
       </View>
+      <Pressable
+        accessibilityLabel="Edit profile"
+        accessibilityRole="button"
+        onPress={onEdit}
+        style={({ pressed }) => [
+          styles.editButton,
+          pressed && styles.editButtonPressed
+        ]}
+      >
+        <MaterialIcons color={colors.primary} name="edit" size={20} />
+      </Pressable>
     </View>
   );
 }
 
-function BudgetSummaryCard() {
-  const { monthlyBudget } = profileOverview;
+function ProfileForm({
+  onClose,
+  profile
+}: {
+  onClose: () => void;
+  profile: Profile;
+}) {
+  const client = useQueryClient();
+  const [fullName, setFullName] = useState(profile.full_name);
+  const [schoolName, setSchoolName] = useState(profile.school_name ?? "");
+  const [nameError, setNameError] = useState("");
+  const save = useMutation({
+    mutationFn: (input: UpdateProfileInput) => updateProfile(input),
+    onSuccess: (saved) => {
+      client.setQueryData(queryKeys.profile(), saved);
+      onClose();
+    }
+  });
+
+  function handleSave() {
+    if (!fullName.trim()) {
+      save.reset();
+      setNameError("Full name is required.");
+      return;
+    }
+
+    setNameError("");
+    save.mutate({
+      full_name: fullName.trim(),
+      school_name: schoolName.trim() || null
+    });
+  }
 
   return (
-    <View style={styles.budgetCard}>
+    <View style={styles.card}>
+      <AuthTextInput
+        autoCapitalize="words"
+        autoComplete="name"
+        editable={!save.isPending}
+        label="Full name"
+        maxLength={NAME_MAX_LENGTH}
+        onChangeText={setFullName}
+        value={fullName}
+      />
+      <AuthTextInput
+        autoCapitalize="words"
+        editable={!save.isPending}
+        label="School"
+        maxLength={NAME_MAX_LENGTH}
+        onChangeText={setSchoolName}
+        placeholder="Optional"
+        value={schoolName}
+      />
+      <FormMessage
+        message={nameError || (save.error?.message ?? "")}
+        tone="error"
+      />
+      <PrimaryButton
+        label="Save"
+        loading={save.isPending}
+        loadingLabel="Saving..."
+        onPress={handleSave}
+      />
+      <Pressable
+        accessibilityRole="button"
+        disabled={save.isPending}
+        onPress={onClose}
+        style={({ pressed }) => [
+          styles.cancelButton,
+          pressed && styles.editButtonPressed
+        ]}
+      >
+        <Text style={styles.cancelText}>Cancel</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function BudgetSummaryCard({ summary }: { summary: DashboardSummary }) {
+  const { budget } = summary;
+  const hasTarget = budget.target_amount > 0;
+  const isOver = hasTarget && budget.remaining_amount < 0;
+  const usagePercent = Math.round(budget.usage_percent);
+
+  return (
+    <View style={styles.card}>
       <View style={styles.budgetHeader}>
-        <View>
+        <View style={styles.budgetTitleWrap}>
           <Text style={styles.cardKicker}>Monthly Budget</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.budgetValue}>
-            {monthlyBudget.target}
+            {hasTarget ? formatCurrency(budget.target_amount) : "Not set"}
           </Text>
         </View>
         <View style={styles.monthBadge}>
-          <Text style={styles.monthBadgeText}>Current Month</Text>
+          <Text style={styles.monthBadgeText}>{formatMonth(summary.month)}</Text>
         </View>
       </View>
-      <View style={styles.progressBlock}>
-        <View style={styles.progressMeta}>
-          <Text style={styles.progressLabel}>{monthlyBudget.spent} spent</Text>
-          <Text style={styles.progressLabel}>{monthlyBudget.usagePercent}%</Text>
+      {hasTarget ? (
+        <View style={styles.progressBlock}>
+          <View style={styles.progressMeta}>
+            <Text style={styles.progressLabel}>
+              {formatCurrency(budget.spent_amount)} spent
+            </Text>
+            <Text style={[styles.progressLabel, isOver && styles.dangerText]}>
+              {usagePercent}%
+            </Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                isOver && styles.progressFillDanger,
+                { width: `${Math.min(usagePercent, 100)}%` }
+              ]}
+            />
+          </View>
         </View>
-        <View style={styles.progressTrack}>
-          <View
-            style={[
-              styles.progressFill,
-              { width: `${monthlyBudget.usagePercent}%` }
-            ]}
-          />
-        </View>
-      </View>
+      ) : null}
     </View>
   );
 }
 
-function FinancialSummary({ isCompact }: { isCompact: boolean }) {
+function FinancialSummary({
+  isCompact,
+  summary
+}: {
+  isCompact: boolean;
+  summary: DashboardSummary;
+}) {
+  const items = [
+    { label: "Income", value: summary.total_income },
+    { label: "Expenses", value: summary.total_expense },
+    { label: "Balance", value: summary.net_balance }
+  ];
+
   return (
     <View style={[styles.summaryGrid, isCompact && styles.summaryGridCompact]}>
-      {profileOverview.financialSummary.map((item) => (
+      {items.map((item) => (
         <View key={item.label} style={styles.summaryTile}>
           <Text style={styles.summaryLabel}>{item.label}</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryValue}>
-            {item.value}
+            {formatCurrency(item.value)}
           </Text>
         </View>
       ))}
@@ -174,57 +348,28 @@ function FinancialSummary({ isCompact }: { isCompact: boolean }) {
   );
 }
 
-function SettingsSection({ items, title }: { items: SettingItem[]; title: string }) {
+function LinkList({ items }: { items: LinkItem[] }) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.settingsCard}>
-        {items.map((item, index) => (
-          <SettingsListItem
-            item={item}
-            key={item.label}
-            showDivider={index < items.length - 1}
-          />
-        ))}
-      </View>
+    <View style={styles.settingsCard}>
+      {items.map((item, index) => (
+        <Pressable
+          accessibilityRole="button"
+          key={item.label}
+          onPress={item.onPress}
+          style={({ pressed }) => [
+            styles.settingRow,
+            index < items.length - 1 && styles.settingDivider,
+            pressed && styles.settingPressed
+          ]}
+        >
+          <MaterialIcons color={colors.primary} name={item.icon} size={22} />
+          <Text numberOfLines={1} style={styles.settingLabel}>
+            {item.label}
+          </Text>
+          <MaterialIcons color={colors.muted} name="chevron-right" size={20} />
+        </Pressable>
+      ))}
     </View>
-  );
-}
-
-function SettingsListItem({
-  item,
-  showDivider
-}: {
-  item: SettingItem;
-  showDivider: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={item.disabled}
-      onPress={item.onPress}
-      style={({ pressed }) => [
-        styles.settingRow,
-        showDivider && styles.settingDivider,
-        item.disabled && styles.settingDisabled,
-        pressed && !item.disabled && styles.settingPressed
-      ]}
-    >
-      <View style={styles.settingLabelWrap}>
-        <MaterialIcons color={colors.primary} name={item.icon} size={22} />
-        <Text numberOfLines={1} style={styles.settingLabel}>
-          {item.label}
-        </Text>
-      </View>
-      <View style={styles.settingTrailing}>
-        {item.badge ? (
-          <View style={styles.comingSoonBadge}>
-            <Text style={styles.comingSoonText}>{item.badge}</Text>
-          </View>
-        ) : null}
-        <MaterialIcons color={colors.muted} name="chevron-right" size={20} />
-      </View>
-    </Pressable>
   );
 }
 
@@ -242,19 +387,53 @@ const styles = StyleSheet.create({
     width: "100%"
   },
   card: {
-    alignItems: "center",
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: 8,
     borderWidth: 1,
-    flexDirection: "row",
+    elevation: 2,
     gap: spacing.md,
     padding: 20,
     shadowColor: colors.text,
     shadowOffset: { height: 2, width: 0 },
     shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2
+    shadowRadius: 8
+  },
+  userCard: {
+    alignItems: "center",
+    flexDirection: "row"
+  },
+  editButton: {
+    alignItems: "center",
+    borderRadius: 999,
+    height: 44,
+    justifyContent: "center",
+    width: 44
+  },
+  editButtonPressed: {
+    backgroundColor: colors.surfaceLow
+  },
+  cancelButton: {
+    alignItems: "center",
+    borderRadius: 8,
+    justifyContent: "center",
+    minHeight: 44
+  },
+  cancelText: {
+    color: colors.muted,
+    fontFamily: fonts.label,
+    fontSize: 14,
+    lineHeight: 20
+  },
+  budgetTitleWrap: {
+    flex: 1,
+    minWidth: 0
+  },
+  progressFillDanger: {
+    backgroundColor: colors.danger
+  },
+  dangerText: {
+    color: colors.danger
   },
   avatar: {
     alignItems: "center",
@@ -281,35 +460,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     marginTop: 2
-  },
-  planBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: colors.primaryMuted,
-    borderRadius: 4,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3
-  },
-  planBadgeText: {
-    color: "#00522f",
-    fontFamily: fonts.label,
-    fontSize: 10,
-    fontWeight: "700",
-    lineHeight: 14,
-    textTransform: "uppercase"
-  },
-  budgetCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 8,
-    borderWidth: 1,
-    gap: spacing.md,
-    padding: 20,
-    shadowColor: colors.text,
-    shadowOffset: { height: 2, width: 0 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2
   },
   budgetHeader: {
     alignItems: "flex-start",
@@ -380,7 +530,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     flex: 1,
-    padding: spacing.md
+    padding: 12
   },
   summaryLabel: {
     color: colors.muted,
@@ -391,22 +541,10 @@ const styles = StyleSheet.create({
   summaryValue: {
     color: colors.text,
     fontFamily: fonts.label,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
     lineHeight: 22,
     marginTop: 4
-  },
-  section: {
-    gap: spacing.sm,
-    marginTop: spacing.xs
-  },
-  sectionTitle: {
-    color: colors.muted,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
-    paddingHorizontal: spacing.xs
   },
   settingsCard: {
     backgroundColor: colors.surface,
@@ -423,7 +561,7 @@ const styles = StyleSheet.create({
   settingRow: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: 12,
     minHeight: 56,
     paddingHorizontal: spacing.md,
     paddingVertical: 14
@@ -432,19 +570,9 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     borderBottomWidth: StyleSheet.hairlineWidth
   },
-  settingDisabled: {
-    opacity: 0.62
-  },
   settingPressed: {
     backgroundColor: colors.surfaceLow,
     transform: [{ scale: 0.99 }]
-  },
-  settingLabelWrap: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: 12,
-    minWidth: 0
   },
   settingLabel: {
     color: colors.text,
@@ -453,25 +581,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19
   },
-  settingTrailing: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginLeft: spacing.sm
-  },
-  comingSoonBadge: {
-    backgroundColor: "#d3e4fe",
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 3
-  },
-  comingSoonText: {
-    color: colors.muted,
-    fontFamily: fonts.label,
-    fontSize: 8,
-    fontWeight: "700",
-    lineHeight: 10,
-    textTransform: "uppercase"
+  signOutError: {
+    color: colors.danger,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center"
   },
   signOutButton: {
     alignItems: "center",
@@ -499,9 +614,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
-  },
-  headerIconPressed: {
-    opacity: 0.7,
-    transform: [{ scale: 0.96 }]
   }
 });
