@@ -1,62 +1,15 @@
 import json
-import os
-from collections.abc import Iterator
 from datetime import date
-from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import psycopg
 import pytest
 from psycopg import errors, sql
 
 from app.schemas.common import ExpenseCategory, IncomeSource
+from tests.conftest import EARLY_USER_ID, sign_up
 
-ADMIN_URL = os.environ.get("TEST_DATABASE_URL")
-MIGRATIONS = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
-STUB = Path(__file__).with_name("supabase_stub.sql")
 TABLES = ["users", "categories", "expenses", "incomes", "budgets"]
-
-pytestmark = pytest.mark.skipif(
-    not ADMIN_URL, reason="TEST_DATABASE_URL is not set, see backend/README.md"
-)
-
-
-@pytest.fixture(scope="module")
-def database_url() -> Iterator[str]:
-    """An empty database with every migration applied, dropped afterwards."""
-    name = f"sbc_test_{uuid4().hex}"
-    with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
-        admin.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
-        try:
-            url = psycopg.conninfo.make_conninfo(ADMIN_URL, dbname=name)
-            with psycopg.connect(url) as conn:
-                for file in [STUB, *sorted(MIGRATIONS.glob("*.sql"))]:
-                    conn.execute(file.read_text(encoding="utf-8"))
-            yield url
-        finally:
-            admin.execute(
-                sql.SQL("drop database {} with (force)").format(sql.Identifier(name))
-            )
-
-
-@pytest.fixture
-def db(database_url: str) -> Iterator[psycopg.Connection]:
-    """A connection whose changes are rolled back after the test."""
-    conn = psycopg.connect(database_url)
-    try:
-        yield conn
-    finally:
-        conn.rollback()
-        conn.close()
-
-
-def sign_up(db: psycopg.Connection, email: str, **metadata: str) -> UUID:
-    user_id = uuid4()
-    db.execute(
-        "insert into auth.users values (%s, %s, %s)",
-        (user_id, email, json.dumps(metadata)),
-    )
-    return user_id
 
 
 def category_id(db: psycopg.Connection, type_: str, slug: str) -> UUID:
@@ -115,6 +68,16 @@ def test_sign_up_creates_a_profile(
         "select full_name, currency from public.users where id = %s", (user_id,)
     ).fetchone()
     assert row == (expected, "TRY")
+
+
+def test_account_from_before_the_trigger_has_a_profile(
+    db: psycopg.Connection,
+) -> None:
+    row = db.execute(
+        "select full_name from public.users where id = %s", (EARLY_USER_ID,)
+    ).fetchone()
+
+    assert row == ("early",)
 
 
 def test_rls_is_enabled_on_every_public_table(db: psycopg.Connection) -> None:

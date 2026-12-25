@@ -18,6 +18,18 @@ Windows dışı sistemlerde virtualenv aktivasyonu:
 source .venv/bin/activate
 ```
 
+## Veritabanı
+
+`.env` içindeki `DATABASE_URL`, Supabase panelindeki bağlantı adresidir (Connect → Transaction pooler). Boşsa veritabanı isteyen uçlar 503 döner.
+
+ORM yerine doğrudan `psycopg` kullanılıyor: sorgu sayısı az, çoğu da toplama işlemi. Şema zaten `supabase/migrations/` altında SQL olarak duruyor, ORM modelleri aynı bilgiyi ikinci kez yazmak olurdu.
+
+Uçlar bağlantıyı `UserDb` ile alır (`app/core/database.py`):
+
+- Her istek tek transaction'dır. Hata olursa bütün değişiklikler geri alınır.
+- Sorgular `authenticated` rolüyle ve kullanıcının kimliğiyle çalışır, yani RLS devrededir.
+- Yine de her sorguya `user_id` filtresi yazılır. RLS ikinci güvenlik katmanıdır.
+
 ## Test
 
 Python 3.13 kullanılır.
