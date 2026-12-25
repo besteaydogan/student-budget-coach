@@ -3,16 +3,10 @@ from uuid import UUID, uuid4
 from fastapi.testclient import TestClient
 
 from app.schemas.common import IncomeSource
+from tests.conftest import add_income as add
 from tests.conftest import as_user
 
 INCOMES = "/api/v1/incomes"
-
-
-def add(client: TestClient, **changes: object) -> dict:
-    payload = {"amount": 2500, "source": "scholarship", "income_date": "2026-12-01"}
-    response = client.post(INCOMES, json=payload | changes)
-    assert response.status_code == 200, response.text
-    return response.json()
 
 
 def test_created_income_is_listed(client: TestClient) -> None:
