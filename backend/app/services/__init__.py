@@ -1,1 +1,1 @@
-"""Placeholder service layer."""
+"""Business logic and database queries."""
