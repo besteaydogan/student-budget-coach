@@ -1,4 +1,5 @@
 import { isAuthError } from "@supabase/supabase-js";
+import { strings } from "../constants/strings";
 import { supabase } from "./supabase";
 
 type LoginWithEmailInput = {
@@ -16,13 +17,14 @@ type RegisterResult = {
 };
 
 const messagesByCode: Record<string, string> = {
-  email_address_invalid: "Enter a valid email address.",
-  email_exists: "An account with this email already exists.",
-  email_not_confirmed: "Confirm your email address first, then sign in.",
-  invalid_credentials: "Email or password is incorrect.",
-  over_email_send_rate_limit: "Too many emails were sent. Please wait and try again.",
-  over_request_rate_limit: "Too many attempts. Please wait and try again.",
-  user_already_exists: "An account with this email already exists."
+  email_address_invalid: strings.authErrors.emailInvalid,
+  email_exists: strings.authErrors.emailExists,
+  email_not_confirmed: strings.authErrors.emailNotConfirmed,
+  invalid_credentials: strings.authErrors.wrongCredentials,
+  over_email_send_rate_limit: strings.authErrors.tooManyEmails,
+  over_request_rate_limit: strings.authErrors.tooManyAttempts,
+  user_already_exists: strings.authErrors.emailExists,
+  weak_password: strings.authErrors.weakPassword
 };
 
 /** An error whose message can be shown to the user as it is. */
@@ -35,23 +37,25 @@ export class AuthServiceError extends Error {
 
 function toServiceError(error: unknown): AuthServiceError {
   if (!isAuthError(error)) {
-    return new AuthServiceError("Something went wrong. Please try again.");
+    return new AuthServiceError(strings.authErrors.unknown);
   }
 
   if (error.name === "AuthRetryableFetchError") {
     return new AuthServiceError(
-      "Could not reach the server. Check your internet connection and try again."
+      strings.authErrors.offline
     );
   }
 
-  // Password rules are set in Supabase, so its own message lists them.
-  return new AuthServiceError(messagesByCode[error.code ?? ""] ?? error.message);
+  // Supabase writes its own messages in English, so they are not shown.
+  return new AuthServiceError(
+    messagesByCode[error.code ?? ""] ?? strings.authErrors.unknown
+  );
 }
 
 function getAuth() {
   if (!supabase) {
     throw new AuthServiceError(
-      "Sign in is not set up yet. Add the Supabase values to mobile/.env."
+      strings.authErrors.notSetUp
     );
   }
 
@@ -104,5 +108,5 @@ export async function logout(): Promise<void> {
 export function getAuthErrorMessage(error: unknown): string {
   return error instanceof AuthServiceError
     ? error.message
-    : "Something went wrong. Please try again.";
+    : strings.authErrors.unknown;
 }

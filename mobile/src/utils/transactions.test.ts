@@ -53,9 +53,9 @@ describe("mergeTransactions", () => {
 
   it("names the category or the income type", () => {
     expect(merged.map((item) => getTransactionOption(item).label)).toEqual([
-      "Part-time Job",
-      "Social",
-      "Food"
+      "Yarı Zamanlı İş",
+      "Sosyal",
+      "Yemek"
     ]);
   });
 });

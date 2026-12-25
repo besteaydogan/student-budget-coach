@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
 import { TransactionRow } from "../components/TransactionRow";
 import { expenseCategories } from "../constants/expenseCategories";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import { useTransactions } from "../hooks/useTransactions";
@@ -32,8 +33,8 @@ type TransactionsScreenProps = NativeStackScreenProps<
 >;
 
 const filters: { label: string; value: TransactionFilter }[] = [
-  { label: "All", value: "all" },
-  { label: "Income", value: "income" },
+  { label: strings.transactions.all, value: "all" },
+  { label: strings.common.income, value: "income" },
   ...expenseCategories
 ];
 
@@ -56,19 +57,19 @@ export function TransactionsScreen({ navigation }: TransactionsScreenProps) {
       return filter === "all" ? (
         <EmptyState
           action={{
-            label: "Add expense",
+            label: strings.common.addExpense,
             onPress: () => navigation.navigate(routes.addExpense)
           }}
           icon="receipt-long"
-          message="Expenses and incomes you add for this month appear here."
-          title="No transactions this month"
+          message={strings.transactions.emptyMessage}
+          title={strings.transactions.emptyTitle}
         />
       ) : (
         <EmptyState
-          action={{ label: "Show all", onPress: () => setFilter("all") }}
+          action={{ label: strings.transactions.showAll, onPress: () => setFilter("all") }}
           icon="filter-list"
-          message="Nothing in this month matches the selected filter."
-          title="No matching transactions"
+          message={strings.transactions.noMatchMessage}
+          title={strings.transactions.noMatchTitle}
         />
       );
     }
@@ -92,7 +93,7 @@ export function TransactionsScreen({ navigation }: TransactionsScreenProps) {
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <Pressable
-                accessibilityLabel="Back"
+                accessibilityLabel={strings.common.back}
                 accessibilityRole="button"
                 onPress={() =>
                   navigation.canGoBack()
@@ -106,7 +107,7 @@ export function TransactionsScreen({ navigation }: TransactionsScreenProps) {
               >
                 <MaterialIcons color={colors.primary} name="arrow-back" size={24} />
               </Pressable>
-              <Text style={styles.title}>Transactions</Text>
+              <Text style={styles.title}>{strings.transactions.title}</Text>
             </View>
 
             <MonthSwitcher month={month} onChange={setMonth} />
@@ -156,10 +157,10 @@ function Totals({ transactions }: { transactions: RecentTransaction[] }) {
   return (
     <View style={styles.totals}>
       <Text style={styles.totalText}>
-        Income {formatCurrency(total("income"))}
+        {strings.transactions.incomeTotal(formatCurrency(total("income")))}
       </Text>
       <Text style={styles.totalText}>
-        Expenses {formatCurrency(total("expense"))}
+        {strings.transactions.expenseTotal(formatCurrency(total("expense")))}
       </Text>
     </View>
   );

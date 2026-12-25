@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CategorySpendingGrid } from "../components/CategorySpendingGrid";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { useBudget, useSpendingByCategory } from "../hooks/useMonthlyData";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
@@ -26,6 +27,7 @@ import type { Budget, UpsertBudgetInput } from "../types/api";
 import { formatMonth, getLocalMonth } from "../utils/date";
 import {
   formatCurrency,
+  formatPercent,
   getAmountError,
   parseAmount,
   toAmountInput
@@ -66,7 +68,7 @@ export function BudgetScreen() {
   }
 
   function handleSubmit() {
-    const error = getAmountError(amount, "Budget amount");
+    const error = getAmountError(amount, strings.budget.amountLabel);
     const targetAmount = parseAmount(amount);
 
     if (error || targetAmount === null) {
@@ -102,9 +104,9 @@ export function BudgetScreen() {
         >
           <View style={styles.content}>
             <View style={styles.pageHeader}>
-              <Text style={styles.pageTitle}>Budget</Text>
+              <Text style={styles.pageTitle}>{strings.budget.title}</Text>
               <Text style={styles.pageSubtitle}>
-                Plan your month and keep spending on track.
+                {strings.budget.subtitle}
               </Text>
             </View>
 
@@ -119,16 +121,18 @@ export function BudgetScreen() {
                 ) : (
                   <EmptyState
                     action={{
-                      label: "Set a budget",
+                      label: strings.budget.set,
                       onPress: () => inputRef.current?.focus()
                     }}
                     icon="account-balance-wallet"
                     message={
                       budget.spent_amount > 0
-                        ? `You have spent ${formatCurrency(budget.spent_amount)} so far. Set a limit to see what is left.`
-                        : "Set a limit to see what is left as you spend."
+                        ? strings.budget.emptySpentMessage(
+                            formatCurrency(budget.spent_amount)
+                          )
+                        : strings.budget.emptyMessage
                     }
-                    title={`No budget for ${formatMonth(month)}`}
+                    title={strings.budget.emptyTitle(formatMonth(month))}
                   />
                 )}
 
@@ -140,15 +144,15 @@ export function BudgetScreen() {
                   onAmountChange={handleAmountChange}
                   onSubmit={handleSubmit}
                   successMessage={
-                    saveBudget.isSuccess ? "Your monthly budget was updated." : ""
+                    saveBudget.isSuccess ? strings.budget.saved : ""
                   }
                 />
 
                 <View style={styles.section}>
                   <View>
-                    <Text style={styles.sectionTitle}>Spending breakdown</Text>
+                    <Text style={styles.sectionTitle}>{strings.budget.breakdownTitle}</Text>
                     <Text style={styles.sectionSubtitle}>
-                      Each category's share of this month's spending.
+                      {strings.budget.breakdownSubtitle}
                     </Text>
                   </View>
                   {categoriesQuery.data ? (
@@ -158,7 +162,7 @@ export function BudgetScreen() {
                       />
                     ) : (
                       <Text style={styles.sectionSubtitle}>
-                        No expenses recorded this month.
+                        {strings.budget.noExpenses}
                       </Text>
                     )
                   ) : categoriesQuery.error ? (
@@ -204,17 +208,17 @@ function BudgetSummaryCard({
       <View style={styles.summaryAccent} />
       <View style={styles.summaryHeader}>
         <View style={styles.summaryTitleWrap}>
-          <Text style={styles.summaryKicker}>Monthly budget</Text>
+          <Text style={styles.summaryKicker}>{strings.budget.monthly}</Text>
           <View style={styles.summaryAmountRow}>
             <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryAmount}>
               {formatCurrency(budget.target_amount)}
             </Text>
-            <Text style={styles.perMonth}>/ month</Text>
+            <Text style={styles.perMonth}>{strings.budget.perMonth}</Text>
           </View>
           <Text style={styles.monthLabel}>{formatMonth(budget.month)}</Text>
         </View>
         <Pressable
-          accessibilityLabel="Edit monthly budget"
+          accessibilityLabel={strings.budget.edit}
           accessibilityRole="button"
           onPress={onEdit}
           style={({ pressed }) => [
@@ -228,11 +232,11 @@ function BudgetSummaryCard({
 
       <View style={[styles.metricRow, isCompact && styles.metricRowCompact]}>
         <SummaryMetric
-          label="Spent"
+          label={strings.budget.spentLabel}
           value={formatCurrency(budget.spent_amount)}
         />
         <SummaryMetric
-          label={isOverBudget ? "Over budget" : "Remaining"}
+          label={isOverBudget ? strings.budget.overLabel : strings.budget.remainingLabel}
           tone={isOverBudget ? "danger" : "primary"}
           value={formatCurrency(Math.abs(budget.remaining_amount))}
         />
@@ -240,9 +244,9 @@ function BudgetSummaryCard({
 
       <View style={styles.progressBlock}>
         <View style={styles.progressMeta}>
-          <Text style={styles.progressLabel}>Budget used</Text>
+          <Text style={styles.progressLabel}>{strings.budget.used}</Text>
           <Text style={[styles.progressPercent, isOverBudget && styles.dangerText]}>
-            {usagePercent}%
+            {formatPercent(usagePercent)}
           </Text>
         </View>
         <View style={styles.progressTrack}>
@@ -256,8 +260,10 @@ function BudgetSummaryCard({
         </View>
         <Text style={styles.progressHint}>
           {isOverBudget
-            ? `You have spent ${formatCurrency(-budget.remaining_amount)} more than your limit.`
-            : `${Math.max(100 - usagePercent, 0)}% of your budget is still available.`}
+            ? strings.budget.overHint(formatCurrency(-budget.remaining_amount))
+            : strings.budget.leftHint(
+                formatPercent(Math.max(100 - usagePercent, 0))
+              )}
         </Text>
       </View>
     </View>
@@ -311,17 +317,17 @@ function BudgetFormCard({
   return (
     <View style={styles.formCard}>
       <View>
-        <Text style={styles.formTitle}>Set monthly limit</Text>
+        <Text style={styles.formTitle}>{strings.budget.formTitle}</Text>
         <Text style={styles.formSubtitle}>
-          Update the amount you want to spend this month.
+          {strings.budget.formSubtitle}
         </Text>
       </View>
       <View style={styles.fieldGroup}>
-        <Text style={styles.fieldLabel}>Budget amount</Text>
+        <Text style={styles.fieldLabel}>{strings.budget.amountLabel}</Text>
         <View style={[styles.inputShell, Boolean(errorMessage) && styles.inputError]}>
           <Text style={styles.inputPrefix}>₺</Text>
           <TextInput
-            accessibilityLabel="Monthly budget amount"
+            accessibilityLabel={strings.budget.amountLabel}
             editable={!isSubmitting}
             keyboardType="decimal-pad"
             onChangeText={onAmountChange}
@@ -358,7 +364,7 @@ function BudgetFormCard({
       >
         <MaterialIcons color={colors.surface} name="save" size={20} />
         <Text style={styles.submitButtonText}>
-          {isSubmitting ? "Updating..." : "Update Budget"}
+          {isSubmitting ? strings.budget.updating : strings.budget.update}
         </Text>
       </Pressable>
     </View>
@@ -428,7 +434,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.8,
     lineHeight: 16,
-    textTransform: "uppercase"
   },
   summaryAmountRow: {
     alignItems: "flex-end",

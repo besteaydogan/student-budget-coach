@@ -1,4 +1,5 @@
 import { Alert, Platform } from "react-native";
+import { strings } from "../constants/strings";
 
 /** Asks before an action that cannot be undone. */
 export function confirmDestructive({
@@ -22,7 +23,7 @@ export function confirmDestructive({
   }
 
   Alert.alert(title, message, [
-    { style: "cancel", text: "Cancel" },
+    { style: "cancel", text: strings.common.cancel },
     { onPress: onConfirm, style: "destructive", text: confirmLabel }
   ]);
 }

@@ -4,6 +4,7 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Keyboard, Platform, Pressable, Text, View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors } from "../constants/theme";
 import { formatDate, getLocalDate, parseLocalDate } from "../utils/date";
 import { dateFieldStyles as styles, type DateFieldProps } from "./dateFieldShared";
@@ -25,7 +26,7 @@ export function DateField({ disabled, onChange, value }: DateFieldProps) {
   return (
     <View>
       <Pressable
-        accessibilityLabel={`Date, ${formatDate(value)}`}
+        accessibilityLabel={strings.form.dateValue(formatDate(value))}
         accessibilityRole="button"
         accessibilityState={{ disabled, expanded: isOpen }}
         disabled={disabled}
@@ -41,6 +42,7 @@ export function DateField({ disabled, onChange, value }: DateFieldProps) {
       {isOpen && !disabled ? (
         <DateTimePicker
           accentColor={colors.primary}
+          locale="tr-TR"
           display={Platform.OS === "ios" ? "inline" : "default"}
           mode="date"
           onChange={handleChange}

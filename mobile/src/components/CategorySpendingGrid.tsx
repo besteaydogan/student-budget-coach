@@ -1,9 +1,10 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import { getExpenseCategory } from "../constants/expenseCategories";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import type { SpendingByCategoryItem } from "../types/api";
-import { formatCurrency } from "../utils/money";
+import { formatCurrency, formatPercent } from "../utils/money";
 
 /** Each card shows the category's share of all spending in the month. */
 export function CategorySpendingGrid({
@@ -30,8 +31,11 @@ function CategorySpendingCard({ item }: { item: SpendingByCategoryItem }) {
         <View style={[styles.iconWrap, { backgroundColor: surfaceColor }]}>
           <MaterialIcons color={color} name={icon} size={20} />
         </View>
-        <Text accessibilityLabel={`${share}% of spending`} style={styles.percent}>
-          {share}%
+        <Text 
+          accessibilityLabel={strings.chart.shareLabel(formatPercent(share))}
+          style={styles.percent}
+        >
+          {formatPercent(share)}
         </Text>
       </View>
       <Text numberOfLines={1} style={styles.name}>

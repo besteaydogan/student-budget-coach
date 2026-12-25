@@ -1,6 +1,7 @@
 import type { MaterialIcons } from "@expo/vector-icons";
 import { expenseCategories } from "../constants/expenseCategories";
 import { incomeTypes } from "../constants/incomeTypes";
+import { strings } from "../constants/strings";
 import type {
   Expense,
   ExpenseCategory,
@@ -27,7 +28,7 @@ export function getTransactionOption({
       ? incomeTypes.filter((item) => item.value === source)
       : expenseCategories.filter((item) => item.value === category);
 
-  return options[0] ?? { icon: "category", label: "Other" };
+  return options[0] ?? { icon: "category", label: strings.categories.other };
 }
 
 /** One list, newest day first; within a day the last added comes first. */

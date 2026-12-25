@@ -43,7 +43,7 @@ describe("picked dates", () => {
   );
 
   it("formats a date for display", () => {
-    expect(formatDate("2026-07-05")).toBe("5 Jul 2026");
+    expect(formatDate("2026-07-05")).toBe("5 Tem 2026");
   });
 });
 
@@ -57,7 +57,7 @@ describe("month steps", () => {
   });
 
   it("formats a month for display", () => {
-    expect(formatMonth("2026-07")).toBe("July 2026");
+    expect(formatMonth("2026-07")).toBe("Temmuz 2026");
   });
 });
 

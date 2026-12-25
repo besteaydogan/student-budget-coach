@@ -13,6 +13,7 @@ import { CategorySpendingGrid } from "../components/CategorySpendingGrid";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
 import { TransactionRow } from "../components/TransactionRow";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import {
   useDashboardSummary,
@@ -24,7 +25,7 @@ import { routes } from "../navigation/routes";
 import type { DashboardBudgetSummary, RecentTransaction } from "../types/api";
 import type { MainTabScreenProps } from "../types/navigation";
 import { getDaysUntilNextMonth, getLocalMonth, formatMonth } from "../utils/date";
-import { formatCurrency } from "../utils/money";
+import { formatCurrency, formatPercent } from "../utils/money";
 
 type DashboardScreenProps = MainTabScreenProps<"Dashboard">;
 
@@ -73,7 +74,9 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
           <View style={styles.content}>
             <View style={styles.greetingBlock}>
               <Text numberOfLines={1} style={styles.greeting}>
-                {userName ? `Hello, ${userName}` : "Hello"}
+                {userName
+                  ? strings.dashboard.greeting(userName)
+                  : strings.dashboard.greetingNoName}
               </Text>
               <Text style={styles.statementDate}>{formatMonth(month)}</Text>
             </View>
@@ -89,12 +92,12 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
             <View style={[styles.quickActions, isCompact && styles.quickActionsCompact]}>
               <QuickActionButton
                 icon="remove-circle"
-                label="Add Expense"
+                label={strings.common.addExpense}
                 onPress={() => navigation.navigate(routes.addExpense)}
               />
               <QuickActionButton
                 icon="add-circle"
-                label="Add Income"
+                label={strings.common.addIncome}
                 onPress={() => navigation.navigate(routes.addIncome)}
                 variant="secondary"
               />
@@ -110,17 +113,17 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
                 {summary.recent_transactions.length === 0 ? (
                   <EmptyState
                     icon="receipt-long"
-                    message="Add your first expense or income to see where your money goes."
-                    title="Nothing recorded this month"
+                    message={strings.dashboard.emptyMessage}
+                    title={strings.dashboard.emptyTitle}
                   />
                 ) : (
                   <>
                     {summary.total_expense > 0 ? (
                       <View style={styles.section}>
                         <SectionHeading
-                          linkLabel="Insights"
+                          linkLabel={strings.tabs.insights}
                           onPress={() => navigation.navigate(routes.insights)}
-                          title="Spending by Category"
+                          title={strings.dashboard.categories}
                         />
                         {categoriesQuery.data ? (
                           <CategorySpendingGrid
@@ -139,9 +142,9 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
 
                     <View style={styles.section}>
                       <SectionHeading
-                        linkLabel="See All"
+                        linkLabel={strings.dashboard.seeAll}
                         onPress={() => navigation.navigate(routes.transactions)}
-                        title="Recent Transactions"
+                        title={strings.dashboard.recent}
                       />
                       <View style={styles.transactionList}>
                         {summary.recent_transactions.map((transaction) => (
@@ -207,7 +210,7 @@ function BalanceCard({
   return (
     <View style={styles.balanceCard}>
       <View style={styles.balanceAccent} />
-      <Text style={styles.balanceKicker}>Balance This Month</Text>
+      <Text style={styles.balanceKicker}>{strings.dashboard.balance}</Text>
       <Text
         adjustsFontSizeToFit
         numberOfLines={1}
@@ -218,12 +221,12 @@ function BalanceCard({
       <View style={styles.balanceSplit}>
         <SummaryMetric
           icon="arrow-downward"
-          label="Income"
+          label={strings.common.income}
           value={formatCurrency(income)}
         />
         <SummaryMetric
           icon="arrow-upward"
-          label="Expenses"
+          label={strings.common.expenses}
           tone="danger"
           value={formatCurrency(expense)}
         />
@@ -310,9 +313,9 @@ function BudgetProgressCard({
     return (
       <View style={styles.progressCard}>
         <View>
-          <Text style={styles.progressTitle}>Monthly Spend Limit</Text>
+          <Text style={styles.progressTitle}>{strings.dashboard.budgetTitle}</Text>
           <Text style={styles.progressSubtitle}>
-            Set a budget to see how much you have left this month.
+            {strings.dashboard.budgetPrompt}
           </Text>
         </View>
         <Pressable
@@ -321,7 +324,7 @@ function BudgetProgressCard({
           onPress={onSetBudget}
           style={({ pressed }) => pressed && styles.linkPressed}
         >
-          <Text style={styles.sectionLink}>Set a budget</Text>
+          <Text style={styles.sectionLink}>{strings.dashboard.setBudget}</Text>
         </Pressable>
       </View>
     );
@@ -329,15 +332,17 @@ function BudgetProgressCard({
 
   const isOver = budget.remaining_amount < 0;
   const usagePercent = Math.round(budget.usage_percent);
-  const daysLeft = getDaysUntilNextMonth();
 
   return (
     <View style={styles.progressCard}>
       <View style={styles.progressHeader}>
         <View style={styles.progressTitleWrap}>
-          <Text style={styles.progressTitle}>Monthly Spend Limit</Text>
+          <Text style={styles.progressTitle}>{strings.dashboard.budgetTitle}</Text>
           <Text style={styles.progressSubtitle}>
-            {usagePercent}% of {formatCurrency(budget.target_amount)} used
+            {strings.dashboard.budgetUsage(
+              formatPercent(usagePercent),
+              formatCurrency(budget.target_amount)
+            )}
           </Text>
         </View>
         <Text
@@ -345,8 +350,9 @@ function BudgetProgressCard({
           numberOfLines={1}
           style={[styles.progressRemaining, isOver && styles.dangerText]}
         >
-          {formatCurrency(Math.abs(budget.remaining_amount))}{" "}
-          {isOver ? "over" : "left"}
+          {isOver
+            ? strings.dashboard.over(formatCurrency(-budget.remaining_amount))
+            : strings.dashboard.left(formatCurrency(budget.remaining_amount))}
         </Text>
       </View>
       <View style={styles.progressTrack}>
@@ -360,10 +366,10 @@ function BudgetProgressCard({
       </View>
       <View style={styles.progressFooter}>
         <Text style={styles.progressFootnote}>
-          Spent {formatCurrency(budget.spent_amount)}
+          {strings.dashboard.spent(formatCurrency(budget.spent_amount))}
         </Text>
         <Text style={styles.progressFootnote}>
-          Resets in {daysLeft} {daysLeft === 1 ? "day" : "days"}
+          {strings.dashboard.resets(getDaysUntilNextMonth())}
         </Text>
       </View>
     </View>
@@ -439,7 +445,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.8,
     lineHeight: 16,
-    textTransform: "uppercase"
   },
   balanceValue: {
     color: colors.primary,

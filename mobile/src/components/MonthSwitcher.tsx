@@ -1,5 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import type { YearMonthString } from "../types/api";
 import { formatMonth, shiftMonth } from "../utils/date";
@@ -15,7 +16,7 @@ export function MonthSwitcher({
     <View style={styles.row}>
       <StepButton
         icon="chevron-left"
-        label="Previous month"
+        label={strings.months.previous}
         onPress={() => onChange(shiftMonth(month, -1))}
       />
       <Text accessibilityLiveRegion="polite" style={styles.month}>
@@ -23,7 +24,7 @@ export function MonthSwitcher({
       </Text>
       <StepButton
         icon="chevron-right"
-        label="Next month"
+        label={strings.months.next}
         onPress={() => onChange(shiftMonth(month, 1))}
       />
     </View>

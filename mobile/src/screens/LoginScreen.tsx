@@ -14,6 +14,7 @@ import { AuthCard } from "../components/AuthCard";
 import { AuthTextInput } from "../components/AuthTextInput";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { useAuthSession } from "../hooks/useAuthSession";
 import { routes } from "../navigation/routes";
@@ -35,7 +36,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(
-    hasExpired ? "Your session has ended. Please sign in again." : ""
+    hasExpired ? strings.login.sessionEnded : ""
   );
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
@@ -64,12 +65,12 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
     const nextEmail = email.trim();
 
     if (!nextEmail) {
-      setError("Email is required.");
+      setError(strings.login.emailRequired);
       return;
     }
 
     if (!password) {
-      setError("Password is required.");
+      setError(strings.login.passwordRequired);
       return;
     }
 
@@ -81,13 +82,13 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
     const nextEmail = email.trim();
 
     if (!nextEmail) {
-      setError("Enter your email first to reset your password.");
+      setError(strings.login.emailForReset);
       return;
     }
 
     void run("reset", async () => {
       await sendPasswordReset(nextEmail);
-      setNotice("If this email has an account, a reset link is on its way.");
+      setNotice(strings.login.resetSent);
     });
   }
 
@@ -106,8 +107,8 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
               <View style={styles.brandMark}>
                 <MaterialIcons color="#f6fff5" name="school" size={32} />
               </View>
-              <Text style={styles.title}>Student Budget Coach</Text>
-              <Text style={styles.subtitle}>Manage your money smarter.</Text>
+              <Text style={styles.title}>{strings.appName}</Text>
+              <Text style={styles.subtitle}>{strings.login.subtitle}</Text>
             </View>
 
             <View style={styles.form}>
@@ -116,15 +117,15 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
                 autoComplete="email"
                 autoCorrect={false}
                 keyboardType="email-address"
-                label="Email Address"
+                label={strings.login.emailLabel}
                 onChangeText={setEmail}
-                placeholder="you@university.edu"
+                placeholder={strings.login.emailPlaceholder}
                 value={email}
               />
               <AuthTextInput
                 autoCapitalize="none"
                 autoComplete="current-password"
-                label="Password"
+                label={strings.login.passwordLabel}
                 labelAction={
                   <Pressable
                     accessibilityRole="button"
@@ -133,7 +134,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
                     onPress={handleForgotPassword}
                   >
                     <Text style={styles.linkText}>
-                      {pendingAction === "reset" ? "Sending..." : "Forgot?"}
+                      {pendingAction === "reset" ? strings.login.sending : strings.login.forgot}
                     </Text>
                   </Pressable>
                 }
@@ -145,7 +146,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
                 trailing={
                   <Pressable
                     accessibilityLabel={
-                      isPasswordVisible ? "Hide password" : "Show password"
+                      isPasswordVisible ? strings.login.hidePassword : strings.login.showPassword
                     }
                     accessibilityRole="button"
                     hitSlop={8}
@@ -175,21 +176,21 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
 
               <PrimaryButton
                 disabled={pendingAction !== null}
-                label="Sign In"
+                label={strings.login.signIn}
                 loading={pendingAction === "login"}
-                loadingLabel="Signing in..."
+                loadingLabel={strings.login.signingIn}
                 onPress={handleSubmit}
               />
             </View>
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>Don't have an account?</Text>
+              <Text style={styles.footerText}>{strings.login.noAccount}</Text>
               <Pressable
                 accessibilityRole="button"
                 hitSlop={8}
                 onPress={() => navigation.navigate(routes.register)}
               >
-                <Text style={styles.linkText}>Sign up</Text>
+                <Text style={styles.linkText}>{strings.login.signUp}</Text>
               </Pressable>
             </View>
           </AuthCard>

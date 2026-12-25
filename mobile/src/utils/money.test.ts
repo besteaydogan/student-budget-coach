@@ -51,11 +51,11 @@ describe("toAmountInput", () => {
 
 describe("getAmountError", () => {
   it.each([
-    ["  ", "Amount is required."],
-    ["abc", "Amount must be a number like 1.234,50."],
-    ["0", "Amount must be greater than 0."],
-    ["-5", "Amount must be greater than 0."],
-    ["10.000.000.000", "Amount is too large."],
+    ["  ", "Tutar boş bırakılamaz."],
+    ["abc", "Tutar 1.234,50 gibi bir sayı olmalı."],
+    ["0", "Tutar 0'dan büyük olmalı."],
+    ["-5", "Tutar 0'dan büyük olmalı."],
+    ["10.000.000.000", "Tutar çok büyük."],
     ["9.999.999.999,99", null],
     ["0,01", null]
   ])("checks %j", (text, expected) => {

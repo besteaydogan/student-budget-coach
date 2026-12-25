@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import type { MonthlyTrendItem } from "../types/api";
 import { formatMonth, formatShortMonth } from "../utils/date";
@@ -31,15 +32,15 @@ export function MonthlyTrendChart({ items }: { items: MonthlyTrendItem[] }) {
         <View style={styles.readoutRow}>
           <Amount
             color={INCOME_COLOR}
-            label="Income"
+            label={strings.common.income}
             value={formatCurrency(selected.total_income)}
           />
           <Amount
             color={EXPENSE_COLOR}
-            label="Expenses"
+            label={strings.common.expenses}
             value={formatCurrency(selected.total_expense)}
           />
-          <Amount label="Net" value={formatCurrency(selected.net_balance)} />
+          <Amount label={strings.chart.net} value={formatCurrency(selected.net_balance)} />
         </View>
       </View>
 
@@ -49,9 +50,11 @@ export function MonthlyTrendChart({ items }: { items: MonthlyTrendItem[] }) {
 
           return (
             <Pressable
-              accessibilityLabel={`${formatMonth(item.month)}: income ${formatCurrency(
-                item.total_income
-              )}, expenses ${formatCurrency(item.total_expense)}`}
+              accessibilityLabel={strings.chart.monthLabel(
+                formatMonth(item.month),
+                formatCurrency(item.total_income),
+                formatCurrency(item.total_expense)
+              )}
               accessibilityRole="button"
               aria-selected={isSelected}
               key={item.month}
@@ -128,12 +131,13 @@ const styles = StyleSheet.create({
   },
   readoutRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.sm
   },
   amount: {
-    flex: 1,
+    flexGrow: 1,
     gap: 2,
-    minWidth: 0
+    maxWidth: "100%"
   },
   legendRow: {
     alignItems: "center",

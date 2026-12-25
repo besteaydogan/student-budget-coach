@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TopAppBar } from "../components/TopAppBar";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import type { MainTabScreenProps } from "../types/navigation";
@@ -23,14 +24,14 @@ type AddOption = {
 
 const addOptions: AddOption[] = [
   {
-    title: "Add Expense",
-    description: "Track spending, category, date, and notes.",
+    title: strings.common.addExpense,
+    description: strings.add.expenseDescription,
     icon: "remove-circle",
     route: routes.addExpense
   },
   {
-    title: "Add Income",
-    description: "Record allowance, scholarship, jobs, or support.",
+    title: strings.common.addIncome,
+    description: strings.add.incomeDescription,
     icon: "add-circle",
     route: routes.addIncome
   }
@@ -47,9 +48,9 @@ export function AddScreen({ navigation }: AddScreenProps) {
         >
           <View style={styles.content}>
             <View style={styles.header}>
-              <Text style={styles.title}>Add</Text>
+              <Text style={styles.title}>{strings.tabs.add}</Text>
               <Text style={styles.subtitle}>
-                Choose what kind of transaction you want to record.
+                {strings.add.subtitle}
               </Text>
             </View>
 

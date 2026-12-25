@@ -23,7 +23,7 @@ describe("authService", () => {
     });
 
     await expect(loginWithEmail(credentials)).rejects.toThrow(
-      "Email or password is incorrect."
+      "E-posta veya şifre hatalı."
     );
   });
 
@@ -32,7 +32,17 @@ describe("authService", () => {
       error: new AuthRetryableFetchError("Failed to fetch", 0)
     });
 
-    await expect(loginWithEmail(credentials)).rejects.toThrow("internet connection");
+    await expect(loginWithEmail(credentials)).rejects.toThrow("İnternet bağlantını");
+  });
+
+  it("does not show English messages from Supabase", async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      error: new AuthApiError("Unmapped problem", 400, "some_new_code")
+    });
+
+    await expect(loginWithEmail(credentials)).rejects.toThrow(
+      "Bir şeyler ters gitti. Lütfen tekrar dene."
+    );
   });
 
   it("sends full_name and reports when the email must be confirmed", async () => {

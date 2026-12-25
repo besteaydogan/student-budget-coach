@@ -23,9 +23,9 @@ export function parseLocalDate(value: ISODateString): Date {
   return new Date(year, month - 1, day);
 }
 
-/** "2026-07-05" becomes "5 Jul 2026". */
+/** "2026-07-05" becomes "5 Tem 2026". */
 export function formatDate(value: ISODateString): string {
-  return parseLocalDate(value).toLocaleDateString("en-GB", {
+  return parseLocalDate(value).toLocaleDateString("tr-TR", {
     day: "numeric",
     month: "short",
     year: "numeric"
@@ -38,9 +38,9 @@ export function shiftMonth(month: YearMonthString, by: number): YearMonthString 
   return getLocalMonth(new Date(year, monthNumber - 1 + by, 1));
 }
 
-/** "2026-07" becomes "July 2026". */
+/** "2026-07" becomes "Temmuz 2026". */
 export function formatMonth(month: YearMonthString): string {
-  return parseLocalDate(`${month}-01`).toLocaleDateString("en-GB", {
+  return parseLocalDate(`${month}-01`).toLocaleDateString("tr-TR", {
     month: "long",
     year: "numeric"
   });
@@ -52,9 +52,9 @@ export function getDaysUntilNextMonth(date: Date = new Date()): number {
   return lastDay - date.getDate() + 1;
 }
 
-/** "2026-07" becomes "Jul", for chart labels. */
+/** "2026-07" becomes "Tem", for chart labels. */
 export function formatShortMonth(month: YearMonthString): string {
-  return parseLocalDate(`${month}-01`).toLocaleDateString("en-GB", {
+  return parseLocalDate(`${month}-01`).toLocaleDateString("tr-TR", {
     month: "short"
   });
 }

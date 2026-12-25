@@ -48,8 +48,8 @@ def get_spending_insights(month: str | None = None) -> SpendingInsightsResponse:
             SpendingInsightItem(
                 type="top_category",
                 severity="info",
-                title="Highest spending category",
-                message="Food is your highest spending category this month.",
+                title="En çok harcanan kategori",
+                message="Bu ay en çok yemek kategorisinde harcadın.",
                 category=ExpenseCategory.FOOD,
                 amount=Decimal("980.50"),
             )

@@ -17,6 +17,7 @@ import { FormMessage } from "../components/FormMessage";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { ErrorState, LoadingState } from "../components/StateViews";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { useAuthSession } from "../hooks/useAuthSession";
 import { useDashboardSummary, useProfile } from "../hooks/useMonthlyData";
@@ -28,7 +29,7 @@ import { queryKeys } from "../services/queryClient";
 import type { DashboardSummary, Profile, UpdateProfileInput } from "../types/api";
 import type { MainTabScreenProps } from "../types/navigation";
 import { formatMonth, getLocalMonth } from "../utils/date";
-import { formatCurrency } from "../utils/money";
+import { formatCurrency, formatPercent } from "../utils/money";
 
 /** The API refuses longer names. */
 const NAME_MAX_LENGTH = 120;
@@ -121,12 +122,12 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
               items={[
                 {
                   icon: "receipt-long",
-                  label: "Transactions",
+                  label: strings.transactions.title,
                   onPress: () => navigation.navigate(routes.transactions)
                 },
                 {
                   icon: "tune",
-                  label: "Budget Settings",
+                  label: strings.profile.budgetSettings,
                   onPress: () => navigation.navigate(routes.budget)
                 }
               ]}
@@ -138,7 +139,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
               </Text>
             ) : null}
             <Pressable
-              accessibilityLabel="Sign Out"
+              accessibilityLabel={strings.profile.signOut}
               accessibilityRole="button"
               disabled={isSigningOut}
               onPress={handleSignOut}
@@ -149,7 +150,7 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             >
               <MaterialIcons color={colors.danger} name="logout" size={20} />
               <Text style={styles.signOutText}>
-                {isSigningOut ? "Signing out..." : "Sign Out"}
+                {isSigningOut ? strings.profile.signingOut : strings.profile.signOut}
               </Text>
             </Pressable>
           </View>
@@ -181,11 +182,11 @@ function UserSummaryCard({
           {email}
         </Text>
         <Text numberOfLines={1} style={styles.userEmail}>
-          {profile.school_name ?? "No school added"}
+          {profile.school_name ?? strings.profile.noSchool}
         </Text>
       </View>
       <Pressable
-        accessibilityLabel="Edit profile"
+        accessibilityLabel={strings.profile.edit}
         accessibilityRole="button"
         onPress={onEdit}
         style={({ pressed }) => [
@@ -221,7 +222,7 @@ function ProfileForm({
   function handleSave() {
     if (!fullName.trim()) {
       save.reset();
-      setNameError("Full name is required.");
+      setNameError(strings.profile.fullNameRequired);
       return;
     }
 
@@ -238,7 +239,7 @@ function ProfileForm({
         autoCapitalize="words"
         autoComplete="name"
         editable={!save.isPending}
-        label="Full name"
+        label={strings.profile.fullName}
         maxLength={NAME_MAX_LENGTH}
         onChangeText={setFullName}
         value={fullName}
@@ -246,10 +247,10 @@ function ProfileForm({
       <AuthTextInput
         autoCapitalize="words"
         editable={!save.isPending}
-        label="School"
+        label={strings.profile.school}
         maxLength={NAME_MAX_LENGTH}
         onChangeText={setSchoolName}
-        placeholder="Optional"
+        placeholder={strings.profile.schoolPlaceholder}
         value={schoolName}
       />
       <FormMessage
@@ -257,9 +258,9 @@ function ProfileForm({
         tone="error"
       />
       <PrimaryButton
-        label="Save"
+        label={strings.common.save}
         loading={save.isPending}
-        loadingLabel="Saving..."
+        loadingLabel={strings.common.saving}
         onPress={handleSave}
       />
       <Pressable
@@ -271,7 +272,7 @@ function ProfileForm({
           pressed && styles.editButtonPressed
         ]}
       >
-        <Text style={styles.cancelText}>Cancel</Text>
+        <Text style={styles.cancelText}>{strings.common.cancel}</Text>
       </Pressable>
     </View>
   );
@@ -287,9 +288,9 @@ function BudgetSummaryCard({ summary }: { summary: DashboardSummary }) {
     <View style={styles.card}>
       <View style={styles.budgetHeader}>
         <View style={styles.budgetTitleWrap}>
-          <Text style={styles.cardKicker}>Monthly Budget</Text>
+          <Text style={styles.cardKicker}>{strings.profile.monthlyBudget}</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.budgetValue}>
-            {hasTarget ? formatCurrency(budget.target_amount) : "Not set"}
+            {hasTarget ? formatCurrency(budget.target_amount) : strings.profile.budgetNotSet}
           </Text>
         </View>
         <View style={styles.monthBadge}>
@@ -300,10 +301,10 @@ function BudgetSummaryCard({ summary }: { summary: DashboardSummary }) {
         <View style={styles.progressBlock}>
           <View style={styles.progressMeta}>
             <Text style={styles.progressLabel}>
-              {formatCurrency(budget.spent_amount)} spent
+              {strings.profile.spent(formatCurrency(budget.spent_amount))}
             </Text>
             <Text style={[styles.progressLabel, isOver && styles.dangerText]}>
-              {usagePercent}%
+              {formatPercent(usagePercent)}
             </Text>
           </View>
           <View style={styles.progressTrack}>
@@ -329,9 +330,9 @@ function FinancialSummary({
   summary: DashboardSummary;
 }) {
   const items = [
-    { label: "Income", value: summary.total_income },
-    { label: "Expenses", value: summary.total_expense },
-    { label: "Balance", value: summary.net_balance }
+    { label: strings.common.income, value: summary.total_income },
+    { label: strings.common.expenses, value: summary.total_expense },
+    { label: strings.common.balance, value: summary.net_balance }
   ];
 
   return (

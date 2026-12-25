@@ -19,6 +19,7 @@ import {
   expenseCategories,
   type ExpenseCategoryOption
 } from "../constants/expenseCategories";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { NOTE_MAX_LENGTH, useTransactionForm } from "../hooks/useTransactionForm";
 import { routes } from "../navigation/routes";
@@ -50,22 +51,22 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
       option: editing.category ?? "other"
     },
     onDone: closeForm,
-    optionRequiredMessage: "Choose a category.",
+    optionRequiredMessage: strings.form.categoryRequired,
     remove: editing && (() => deleteExpense(editing.id)),
     resource: "expense",
     save: ({ amount, date, note, option }) => {
       const input = { amount, category: option, expense_date: date, note };
       return editing ? updateExpense(editing.id, input) : createExpense(input);
     },
-    savedMessage: "Expense saved."
+    savedMessage: strings.expenseForm.saved
   });
 
   function handleDelete() {
     confirmDestructive({
-      confirmLabel: "Delete",
-      message: "This cannot be undone.",
+      confirmLabel: strings.common.delete,
+      message: strings.form.deleteMessage,
       onConfirm: () => void form.removeRecord(),
-      title: "Delete this expense?"
+      title: strings.expenseForm.deleteTitle
     });
   }
 
@@ -93,21 +94,21 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
           <View style={[styles.content, { maxWidth: contentWidth }]}>
             <View style={styles.header}>
               <Text style={styles.title}>
-                {editing ? "Edit Expense" : "Add Expense"}
+                {editing ? strings.expenseForm.edit : strings.common.addExpense}
               </Text>
               <Text style={styles.subtitle}>
                 {editing
-                  ? "Correct the details or delete this record."
-                  : "Track your spending to stay on budget."}
+                  ? strings.form.editSubtitle
+                  : strings.expenseForm.subtitle}
               </Text>
             </View>
 
             <View style={styles.amountCard}>
-              <Text style={styles.amountLabel}>Amount</Text>
+              <Text style={styles.amountLabel}>{strings.form.amount}</Text>
               <View style={styles.amountInputRow}>
                 <Text style={styles.currencySymbol}>₺</Text>
                 <TextInput
-                  accessibilityLabel="Amount"
+                  accessibilityLabel={strings.form.amount}
                   editable={!form.isSubmitting}
                   keyboardType="decimal-pad"
                   onChangeText={form.changeAmount}
@@ -122,7 +123,7 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Category</Text>
+              <Text style={styles.sectionLabel}>{strings.form.category}</Text>
               <View style={styles.categoryGrid}>
                 {expenseCategories.map((item) => (
                   <CategoryChip
@@ -139,7 +140,7 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Date</Text>
+              <Text style={styles.sectionLabel}>{strings.form.date}</Text>
               <DateField
                 disabled={form.isSubmitting}
                 onChange={form.changeDate}
@@ -148,14 +149,14 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Notes</Text>
+              <Text style={styles.sectionLabel}>{strings.form.note}</Text>
               <TextInput
-                accessibilityLabel="Description"
+                accessibilityLabel={strings.form.note}
                 editable={!form.isSubmitting}
                 maxLength={NOTE_MAX_LENGTH}
                 multiline
                 onChangeText={form.changeNote}
-                placeholder="What was this for?"
+                placeholder={strings.expenseForm.notePlaceholder}
                 placeholderTextColor="#7a887f"
                 style={[styles.notesInput, isNarrow && styles.notesInputNarrow]}
                 textAlignVertical="top"
@@ -180,10 +181,10 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
                 <MaterialIcons color={colors.surface} name="check-circle" size={20} />
                 <Text style={styles.saveButtonText}>
                   {form.isSubmitting && !form.isRemoving
-                    ? "Saving..."
+                    ? strings.common.saving
                     : editing
-                      ? "Save Changes"
-                      : "Save Expense"}
+                      ? strings.form.saveChanges
+                      : strings.expenseForm.save}
                 </Text>
               </Pressable>
 
@@ -200,7 +201,7 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
                   ]}
                 >
                   <Text style={[styles.cancelButtonText, styles.deleteButtonText]}>
-                    {form.isRemoving ? "Deleting..." : "Delete Expense"}
+                    {form.isRemoving ? strings.common.deleting : strings.expenseForm.delete}
                   </Text>
                 </Pressable>
               ) : null}
@@ -213,7 +214,7 @@ export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
                   pressed && styles.cancelButtonPressed
                 ]}
               >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                <Text style={styles.cancelButtonText}>{strings.common.cancel}</Text>
               </Pressable>
             </View>
           </View>

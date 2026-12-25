@@ -602,16 +602,16 @@ FastAPI API -> Supabase Postgres
     {
       "type": "top_category",
       "severity": "info",
-      "title": "Highest spending category",
-      "message": "Food is your highest spending category this month.",
+      "title": "En çok harcanan kategori",
+      "message": "Bu ay en çok yemek kategorisinde harcadın.",
       "category": "food",
       "amount": 980.5
     },
     {
       "type": "budget_warning",
       "severity": "warning",
-      "title": "Budget usage is increasing",
-      "message": "You have used 75% of your monthly budget.",
+      "title": "Bütçe kullanımı artıyor",
+      "message": "Aylık bütçenin %75'ini kullandın.",
       "category": null,
       "amount": null
     }

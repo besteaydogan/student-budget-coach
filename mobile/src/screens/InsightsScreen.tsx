@@ -14,6 +14,7 @@ import { MonthlyTrendChart } from "../components/MonthlyTrendChart";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
 import { getExpenseCategory } from "../constants/expenseCategories";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import {
   useMonthlyTrend,
@@ -43,25 +44,25 @@ const severityMeta: Record<
   danger: {
     color: colors.danger,
     icon: "error-outline",
-    label: "Action",
+    label: strings.insights.severity.danger,
     surface: colors.dangerSurface
   },
   info: {
     color: colors.secondary,
     icon: "tips-and-updates",
-    label: "Tip",
+    label: strings.insights.severity.info,
     surface: "#dae2fd"
   },
   success: {
     color: colors.primary,
     icon: "check-circle",
-    label: "Good",
+    label: strings.insights.severity.success,
     surface: colors.primaryMuted
   },
   warning: {
     color: "#8a5a00",
     icon: "warning-amber",
-    label: "Watch",
+    label: strings.insights.severity.warning,
     surface: "#fff3d6"
   }
 };
@@ -96,12 +97,12 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
       return (
         <EmptyState
           action={{
-            label: "Add expense",
+            label: strings.common.addExpense,
             onPress: () => navigation.navigate(routes.addExpense)
           }}
           icon="insights"
-          message="Record a few expenses and incomes, and your spending patterns appear here."
-          title="Not enough data yet"
+          message={strings.insights.emptyMessage}
+          title={strings.insights.emptyTitle}
         />
       );
     }
@@ -111,12 +112,12 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
         <MonthlySummaryCard spending={spending.data} />
 
         <View style={styles.trendCard}>
-          <Text style={styles.cardTitle}>Income and expenses by month</Text>
+          <Text style={styles.cardTitle}>{strings.insights.trend}</Text>
           <MonthlyTrendChart items={trend.data.items} />
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Coach recommendations</Text>
+          <Text style={styles.sectionTitle}>{strings.insights.recommendations}</Text>
           {insights.length > 0 ? (
             <View style={styles.recommendationList}>
               {insights.map((insight, index) => (
@@ -129,18 +130,18 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
             </View>
           ) : (
             <Text style={styles.pageSubtitle}>
-              Nothing to point out for this month yet.
+              {strings.insights.noRecommendations}
             </Text>
           )}
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Spending by category</Text>
+          <Text style={styles.sectionTitle}>{strings.insights.categories}</Text>
           {categories.length > 0 ? (
             <CategorySpendingGrid categories={categories} />
           ) : (
             <Text style={styles.pageSubtitle}>
-              No expenses recorded this month.
+              {strings.insights.noExpenses}
             </Text>
           )}
         </View>
@@ -168,9 +169,9 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
         >
           <View style={styles.content}>
             <View style={styles.pageHeader}>
-              <Text style={styles.pageTitle}>Spending insights</Text>
+              <Text style={styles.pageTitle}>{strings.insights.title}</Text>
               <Text style={styles.pageSubtitle}>
-                Here is what your money is telling you this month.
+                {strings.insights.subtitle}
               </Text>
             </View>
 
@@ -201,7 +202,7 @@ function MonthlySummaryCard({
           {formatCurrency(spending.total_expense)}
         </Text>
         <Text style={styles.summaryLabel}>
-          Total spent in {entries} {entries === 1 ? "expense" : "expenses"}
+          {strings.insights.totalSpent(entries)}
         </Text>
       </View>
     </View>
@@ -248,7 +249,7 @@ function InsightCard({
               pressed && styles.textActionPressed
             ]}
           >
-            <Text style={styles.textActionLabel}>View budget</Text>
+            <Text style={styles.textActionLabel}>{strings.insights.viewBudget}</Text>
             <MaterialIcons color={colors.primary} name="arrow-forward" size={16} />
           </Pressable>
         ) : null}
@@ -318,7 +319,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.8,
     lineHeight: 16,
-    textTransform: "uppercase"
   },
   summaryValue: {
     color: colors.primary,
@@ -393,7 +393,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 15,
-    textTransform: "uppercase"
   },
   categoryLabel: {
     color: colors.muted,

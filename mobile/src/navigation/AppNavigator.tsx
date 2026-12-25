@@ -2,6 +2,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { View } from "react-native";
 import { LoadingState } from "../components/StateViews";
+import { strings } from "../constants/strings";
 import { colors } from "../constants/theme";
 import { useAuthSession } from "../hooks/useAuthSession";
 import {
@@ -44,18 +45,39 @@ export function AppNavigator() {
       >
         {status === "signedIn" ? (
           <>
-            <Stack.Screen component={MainTabs} name={routes.main} />
-            <Stack.Screen component={AddExpenseScreen} name={routes.addExpense} />
-            <Stack.Screen component={AddIncomeScreen} name={routes.addIncome} />
+            <Stack.Screen
+              component={MainTabs}
+              name={routes.main}
+              options={{ title: strings.brand }}
+            />
+            <Stack.Screen
+              component={AddExpenseScreen}
+              name={routes.addExpense}
+              options={{ title: strings.common.addExpense }}
+            />
+            <Stack.Screen
+              component={AddIncomeScreen}
+              name={routes.addIncome}
+              options={{ title: strings.common.addIncome }}
+            />
             <Stack.Screen
               component={TransactionsScreen}
               name={routes.transactions}
+              options={{ title: strings.transactions.title }}
             />
           </>
         ) : (
           <>
-            <Stack.Screen component={LoginScreen} name={routes.login} />
-            <Stack.Screen component={RegisterScreen} name={routes.register} />
+            <Stack.Screen
+              component={LoginScreen}
+              name={routes.login}
+              options={{ title: strings.login.title }}
+            />
+            <Stack.Screen
+              component={RegisterScreen}
+              name={routes.register}
+              options={{ title: strings.login.signUp }}
+            />
           </>
         )}
       </Stack.Navigator>

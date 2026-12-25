@@ -16,6 +16,7 @@ import { DateField } from "../components/DateField";
 import { FormMessage } from "../components/FormMessage";
 import { TopAppBar } from "../components/TopAppBar";
 import { incomeTypes, type IncomeType } from "../constants/incomeTypes";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { NOTE_MAX_LENGTH, useTransactionForm } from "../hooks/useTransactionForm";
 import { routes } from "../navigation/routes";
@@ -47,22 +48,22 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
       option: editing.source ?? "other"
     },
     onDone: closeForm,
-    optionRequiredMessage: "Choose an income type.",
+    optionRequiredMessage: strings.incomeForm.typeRequired,
     remove: editing && (() => deleteIncome(editing.id)),
     resource: "income",
     save: ({ amount, date, note, option }) => {
       const input = { amount, source: option, income_date: date, note };
       return editing ? updateIncome(editing.id, input) : createIncome(input);
     },
-    savedMessage: "Income saved."
+    savedMessage: strings.incomeForm.saved
   });
 
   function handleDelete() {
     confirmDestructive({
-      confirmLabel: "Delete",
-      message: "This cannot be undone.",
+      confirmLabel: strings.common.delete,
+      message: strings.form.deleteMessage,
       onConfirm: () => void form.removeRecord(),
-      title: "Delete this income?"
+      title: strings.incomeForm.deleteTitle
     });
   }
 
@@ -90,21 +91,21 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
           <View style={[styles.content, { maxWidth: contentWidth }]}>
             <View style={styles.header}>
               <Text style={styles.title}>
-                {editing ? "Edit Income" : "Add Income"}
+                {editing ? strings.incomeForm.edit : strings.common.addIncome}
               </Text>
               <Text style={styles.subtitle}>
                 {editing
-                  ? "Correct the details or delete this record."
-                  : "Record money coming in and keep your plan up to date."}
+                  ? strings.form.editSubtitle
+                  : strings.incomeForm.subtitle}
               </Text>
             </View>
 
             <View style={styles.amountPanel}>
-              <Text style={styles.amountLabel}>Amount</Text>
+              <Text style={styles.amountLabel}>{strings.form.amount}</Text>
               <View style={styles.amountInputRow}>
                 <Text style={styles.currencySymbol}>₺</Text>
                 <TextInput
-                  accessibilityLabel="Amount"
+                  accessibilityLabel={strings.form.amount}
                   editable={!form.isSubmitting}
                   keyboardType="decimal-pad"
                   onChangeText={form.changeAmount}
@@ -119,7 +120,7 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Income Type</Text>
+              <Text style={styles.sectionLabel}>{strings.incomeForm.type}</Text>
               <View style={styles.typeGrid}>
                 {incomeTypes.map((item) => (
                   <IncomeTypeChip
@@ -136,7 +137,7 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Date</Text>
+              <Text style={styles.sectionLabel}>{strings.form.date}</Text>
               <DateField
                 disabled={form.isSubmitting}
                 onChange={form.changeDate}
@@ -145,16 +146,16 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Description</Text>
+              <Text style={styles.sectionLabel}>{strings.form.note}</Text>
               <View style={styles.notesWrap}>
                 <MaterialIcons color={colors.muted} name="edit-note" size={22} />
                 <TextInput
-                  accessibilityLabel="Description"
+                  accessibilityLabel={strings.form.note}
                   editable={!form.isSubmitting}
                   maxLength={NOTE_MAX_LENGTH}
                   multiline
                   onChangeText={form.changeNote}
-                  placeholder="Add a description..."
+                  placeholder={strings.incomeForm.notePlaceholder}
                   placeholderTextColor="#7a887f"
                   style={[styles.notesInput, isNarrow && styles.notesInputNarrow]}
                   textAlignVertical="top"
@@ -179,10 +180,10 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
               >
                 <Text style={styles.saveButtonText}>
                   {form.isSubmitting && !form.isRemoving
-                    ? "Saving..."
+                    ? strings.common.saving
                     : editing
-                      ? "Save Changes"
-                      : "Save Income"}
+                      ? strings.form.saveChanges
+                      : strings.incomeForm.save}
                 </Text>
               </Pressable>
 
@@ -199,7 +200,7 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
                   ]}
                 >
                   <Text style={[styles.cancelButtonText, styles.deleteButtonText]}>
-                    {form.isRemoving ? "Deleting..." : "Delete Income"}
+                    {form.isRemoving ? strings.common.deleting : strings.incomeForm.delete}
                   </Text>
                 </Pressable>
               ) : null}
@@ -212,7 +213,7 @@ export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
                   pressed && styles.cancelButtonPressed
                 ]}
               >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                <Text style={styles.cancelButtonText}>{strings.common.cancel}</Text>
               </Pressable>
             </View>
           </View>

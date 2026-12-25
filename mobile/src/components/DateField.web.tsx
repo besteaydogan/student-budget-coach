@@ -1,6 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { createElement } from "react";
 import { View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts } from "../constants/theme";
 import { dateFieldStyles as styles, type DateFieldProps } from "./dateFieldShared";
 
@@ -10,7 +11,7 @@ export function DateField({ disabled, onChange, value }: DateFieldProps) {
     <View style={styles.field}>
       <MaterialIcons color={colors.muted} name="calendar-today" size={20} />
       {createElement("input", {
-        "aria-label": "Date",
+        "aria-label": strings.form.date,
         disabled,
         onChange: (event: { target: { value: string } }) => {
           // Clearing the browser field gives "", but a record needs a date.

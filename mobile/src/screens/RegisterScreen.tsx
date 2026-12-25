@@ -14,6 +14,7 @@ import { AuthCard } from "../components/AuthCard";
 import { AuthTextInput } from "../components/AuthTextInput";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import { getAuthErrorMessage, registerWithEmail } from "../services/authService";
@@ -38,22 +39,22 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
     const nextFullName = fullName.trim();
 
     if (!nextFullName) {
-      setError("Full name is required.");
+      setError(strings.register.fullNameRequired);
       return;
     }
 
     if (!nextEmail) {
-      setError("Email is required.");
+      setError(strings.login.emailRequired);
       return;
     }
 
     if (!password) {
-      setError("Password is required.");
+      setError(strings.login.passwordRequired);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(strings.register.passwordMismatch);
       return;
     }
 
@@ -69,7 +70,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
       });
 
       if (needsEmailConfirmation) {
-        setNotice("Check your email to confirm your account, then sign in.");
+        setNotice(strings.register.checkEmail);
       }
     } catch (reason) {
       setError(getAuthErrorMessage(reason));
@@ -93,43 +94,43 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
               <MaterialIcons color={colors.primary} name="school" size={30} />
             </View>
             <View style={styles.header}>
-              <Text style={styles.eyebrow}>Student Budget Coach</Text>
-              <Text style={styles.title}>Create your account</Text>
+              <Text style={styles.eyebrow}>{strings.appName}</Text>
+              <Text style={styles.title}>{strings.register.title}</Text>
               <Text style={styles.subtitle}>
-                Start with a simple student budget setup.
+                {strings.register.subtitle}
               </Text>
             </View>
 
             <View style={styles.form}>
               <AuthTextInput
                 autoComplete="name"
-                label="Full name"
+                label={strings.register.fullNameLabel}
                 onChangeText={setFullName}
-                placeholder="Alex Student"
+                placeholder={strings.register.fullNamePlaceholder}
                 value={fullName}
               />
               <AuthTextInput
                 autoCapitalize="none"
                 autoComplete="email"
                 keyboardType="email-address"
-                label="Email"
+                label={strings.login.emailLabel}
                 onChangeText={setEmail}
-                placeholder="you@university.edu"
+                placeholder={strings.login.emailPlaceholder}
                 value={email}
               />
               <AuthTextInput
                 autoComplete="new-password"
-                label="Password"
+                label={strings.login.passwordLabel}
                 onChangeText={setPassword}
-                placeholder="Create a password"
+                placeholder={strings.register.passwordPlaceholder}
                 secureTextEntry
                 value={password}
               />
               <AuthTextInput
                 autoComplete="new-password"
-                label="Confirm password"
+                label={strings.register.confirmLabel}
                 onChangeText={setConfirmPassword}
-                placeholder="Repeat your password"
+                placeholder={strings.register.confirmPlaceholder}
                 secureTextEntry
                 value={confirmPassword}
               />
@@ -138,20 +139,20 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
               <PrimaryButton
-                label="Create account"
+                label={strings.register.create}
                 loading={isLoading}
-                loadingLabel="Creating account..."
+                loadingLabel={strings.register.creating}
                 onPress={handleSubmit}
               />
             </View>
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>Already have an account?</Text>
+              <Text style={styles.footerText}>{strings.register.haveAccount}</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => navigation.navigate(routes.login)}
               >
-                <Text style={styles.linkText}>Login</Text>
+                <Text style={styles.linkText}>{strings.register.signIn}</Text>
               </Pressable>
             </View>
           </AuthCard>
