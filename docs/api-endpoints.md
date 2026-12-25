@@ -94,7 +94,8 @@ FastAPI API -> Supabase Postgres
 
 - **Notlar / validasyonlar:**
   - `user_id` access token'dan gelen Supabase user id ile eslesmelidir.
-  - Profil yoksa backend bos profil olusturabilir veya `404` donebilir; MVP icin otomatik profil olusturma tercih edilebilir.
+  - Profil, kayit sirasinda veritabaninda otomatik olusur. Hesap silinmisse `401` doner.
+  - `monthly_budget_target`, icinde bulunulan ayin butce hedefidir; hedef yoksa `0`.
   - `currency` MVP'de tek para birimi kullanilsa bile response icinde tutulur.
 
 ### Kullanici Profilini Guncelle

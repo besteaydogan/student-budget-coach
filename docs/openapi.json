@@ -79,8 +79,8 @@
         "tags": [
           "profile"
         ],
-        "summary": "Update Profile",
-        "operationId": "update_profile_api_v1_profile_patch",
+        "summary": "Edit Profile",
+        "operationId": "edit_profile_api_v1_profile_patch",
         "requestBody": {
           "content": {
             "application/json": {
