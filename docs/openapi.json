@@ -64,8 +64,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Invalid or missing access token"
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -94,6 +102,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -104,7 +115,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/incomes": {
@@ -114,6 +130,11 @@
         ],
         "summary": "Read Incomes",
         "operationId": "read_incomes_api_v1_incomes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "month",
@@ -163,6 +184,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -181,6 +205,11 @@
         ],
         "summary": "Add Income",
         "operationId": "add_income_api_v1_incomes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -202,6 +231,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -222,6 +254,11 @@
         ],
         "summary": "Edit Income",
         "operationId": "edit_income_api_v1_incomes__income_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "income_id",
@@ -255,6 +292,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -273,6 +313,11 @@
         ],
         "summary": "Remove Income",
         "operationId": "remove_income_api_v1_incomes__income_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "income_id",
@@ -296,6 +341,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -316,6 +364,11 @@
         ],
         "summary": "Read Expenses",
         "operationId": "read_expenses_api_v1_expenses_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "month",
@@ -365,6 +418,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -383,6 +439,11 @@
         ],
         "summary": "Add Expense",
         "operationId": "add_expense_api_v1_expenses_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -404,6 +465,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -424,6 +488,11 @@
         ],
         "summary": "Edit Expense",
         "operationId": "edit_expense_api_v1_expenses__expense_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "expense_id",
@@ -457,6 +526,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -475,6 +547,11 @@
         ],
         "summary": "Remove Expense",
         "operationId": "remove_expense_api_v1_expenses__expense_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "expense_id",
@@ -498,6 +575,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -518,6 +598,11 @@
         ],
         "summary": "Read Current Budget",
         "operationId": "read_current_budget_api_v1_budgets_current_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "month",
@@ -551,6 +636,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -569,6 +657,11 @@
         ],
         "summary": "Save Current Budget",
         "operationId": "save_current_budget_api_v1_budgets_current_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -590,6 +683,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -610,6 +706,11 @@
         ],
         "summary": "Read Dashboard Summary",
         "operationId": "read_dashboard_summary_api_v1_dashboard_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "month",
@@ -643,6 +744,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -663,6 +767,11 @@
         ],
         "summary": "Read Spending By Category",
         "operationId": "read_spending_by_category_api_v1_insights_spending_by_category_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "month",
@@ -696,6 +805,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -716,6 +828,11 @@
         ],
         "summary": "Read Monthly Trend",
         "operationId": "read_monthly_trend_api_v1_insights_monthly_trend_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "months",
@@ -741,6 +858,9 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid or missing access token"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -761,6 +881,11 @@
         ],
         "summary": "Read Spending Insights",
         "operationId": "read_spending_insights_api_v1_insights_spending_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "month",
@@ -793,6 +918,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Invalid or missing access token"
           },
           "422": {
             "description": "Validation Error",
@@ -1827,6 +1955,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Supabase access token",
+        "scheme": "bearer"
       }
     }
   }
