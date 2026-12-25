@@ -17,6 +17,8 @@ type ApiRequestConfig = ApiRequestOptions & {
   body?: unknown;
 };
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
 type ApiErrorBody = {
   detail?: unknown;
   message?: unknown;
@@ -25,6 +27,7 @@ type ApiErrorBody = {
 
 let authToken: string | null = null;
 
+/** `status` is 0 when no answer arrived (no connection or timeout). */
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -65,25 +68,62 @@ function buildUrl(path: string, query?: ApiQueryParams): string {
   return queryString ? `${url}?${queryString}` : url;
 }
 
+/** "body.expense_date" style locations become "Expense date". */
+function getFieldLabel(location: unknown): string {
+  const path: unknown[] = Array.isArray(location) ? location : [];
+  const field = path[path.length - 1];
+
+  if (typeof field !== "string" || path.length < 2) {
+    return "";
+  }
+
+  const words = field.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function getValidationMessage(detail: unknown[]): string {
+  return detail
+    .map((item) => {
+      const { loc, msg } = (item ?? {}) as { loc?: unknown; msg?: unknown };
+
+      if (typeof msg !== "string") {
+        return "";
+      }
+
+      const label = getFieldLabel(loc);
+      return label ? `${label}: ${msg}` : msg;
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
 function getErrorMessage(status: number, body: unknown): string {
   if (body && typeof body === "object") {
-    const apiBody = body as ApiErrorBody;
+    const { detail, message } = body as ApiErrorBody;
 
-    if (typeof apiBody.detail === "string") {
-      return apiBody.detail;
+    if (typeof detail === "string") {
+      return detail;
     }
 
-    if (typeof apiBody.message === "string") {
-      return apiBody.message;
+    if (Array.isArray(detail)) {
+      const validationMessage = getValidationMessage(detail);
+
+      if (validationMessage) {
+        return validationMessage;
+      }
+    }
+
+    if (typeof message === "string") {
+      return message;
     }
   }
 
-  return `API request failed with status ${status}`;
+  return status >= 500
+    ? "The server could not complete the request. Please try again later."
+    : `The request failed (${status}). Please try again.`;
 }
 
-async function parseJsonResponse(response: Response): Promise<unknown> {
-  const text = await response.text();
-
+function parseJson(response: Response, text: string): unknown {
   if (!text) {
     return null;
   }
@@ -91,7 +131,39 @@ async function parseJsonResponse(response: Response): Promise<unknown> {
   try {
     return JSON.parse(text);
   } catch {
-    throw new ApiError("API response is not valid JSON", response.status, text);
+    if (!response.ok) {
+      // Proxies answer with HTML pages; the status alone picks the message.
+      return text;
+    }
+
+    throw new ApiError(
+      "The server sent an unexpected response. Please try again.",
+      response.status,
+      text
+    );
+  }
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit
+): Promise<{ response: Response; text: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    // Read the body here so the time limit covers it as well.
+    return { response, text: await response.text() };
+  } catch {
+    throw new ApiError(
+      controller.signal.aborted
+        ? "The server took too long to respond. Please try again."
+        : "Could not reach the server. Check your internet connection and try again.",
+      0
+    );
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -114,12 +186,12 @@ export async function apiRequest<TResponse>(
     requestHeaders.Authorization = `Bearer ${resolvedToken}`;
   }
 
-  const response = await fetch(buildUrl(path, query), {
+  const { response, text } = await fetchWithTimeout(buildUrl(path, query), {
     method,
     headers: requestHeaders,
     body: body === undefined ? undefined : JSON.stringify(body)
   });
-  const responseBody = await parseJsonResponse(response);
+  const responseBody = parseJson(response, text);
 
   if (!response.ok) {
     throw new ApiError(

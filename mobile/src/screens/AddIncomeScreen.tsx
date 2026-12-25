@@ -18,6 +18,8 @@ import { incomeTypes, type IncomeType } from "../constants/incomeTypes";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import type { RootStackParamList } from "../types/navigation";
+import { getLocalDate } from "../utils/date";
+import { parseAmount } from "../utils/money";
 
 type AddIncomeScreenProps = NativeStackScreenProps<
   RootStackParamList,
@@ -30,14 +32,6 @@ type IncomeFormErrors = {
   date?: string;
 };
 
-function getTodayInputValue() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function parseAmount(value: string) {
-  return Number(value.replace(",", "."));
-}
-
 export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
@@ -45,7 +39,7 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
   const typeChipWidth = Math.floor((contentWidth - 12) / 2);
   const [amount, setAmount] = useState("");
   const [incomeType, setIncomeType] = useState("");
-  const [date, setDate] = useState(getTodayInputValue);
+  const [date, setDate] = useState(() => getLocalDate());
   const [description, setDescription] = useState("");
   const [errors, setErrors] = useState<IncomeFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -63,7 +57,7 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
 
     if (!normalizedAmount) {
       nextErrors.amount = "Amount is required.";
-    } else if (!Number.isFinite(numericAmount)) {
+    } else if (numericAmount === null) {
       nextErrors.amount = "Amount must be numeric.";
     } else if (numericAmount <= 0) {
       nextErrors.amount = "Amount must be greater than 0.";
@@ -133,7 +127,7 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
             <View style={styles.amountPanel}>
               <Text style={styles.amountLabel}>Amount</Text>
               <View style={styles.amountInputRow}>
-                <Text style={styles.currencySymbol}>$</Text>
+                <Text style={styles.currencySymbol}>₺</Text>
                 <TextInput
                   accessibilityLabel="Amount"
                   keyboardType="decimal-pad"
@@ -142,7 +136,7 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
                     setErrors((current) => ({ ...current, amount: undefined }));
                     setSuccessMessage("");
                   }}
-                  placeholder="0.00"
+                  placeholder="0,00"
                   placeholderTextColor="#73db9e"
                   returnKeyType="done"
                   style={[styles.amountInput, isNarrow && styles.amountInputNarrow]}
@@ -379,18 +373,18 @@ const styles = StyleSheet.create({
   amountInput: {
     color: colors.primary,
     fontFamily: fonts.headlineStrong,
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: "800",
-    lineHeight: 56,
+    lineHeight: 48,
     minWidth: 0,
     padding: 0,
     textAlign: "center",
-    width: 170
+    width: 240
   },
   amountInputNarrow: {
-    fontSize: 42,
-    lineHeight: 50,
-    width: 154
+    fontSize: 34,
+    lineHeight: 42,
+    width: 204
   },
   section: {
     gap: spacing.sm

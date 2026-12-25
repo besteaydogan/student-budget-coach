@@ -13,7 +13,6 @@ import { TopAppBar } from "../components/TopAppBar";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import {
-  formatInsightCurrency,
   insightsMock,
   type CategoryInsightMock,
   type InsightSeverity,
@@ -22,6 +21,7 @@ import {
   type TrendSummaryMock
 } from "../services/insightMock";
 import type { MainTabScreenProps } from "../types/navigation";
+import { formatCurrency } from "../utils/money";
 
 type InsightsScreenProps = MainTabScreenProps<"Insights">;
 
@@ -173,7 +173,7 @@ function MonthlySummaryCard({
         <View style={styles.summaryTextWrap}>
           <Text style={styles.summaryKicker}>{summary.monthLabel}</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryValue}>
-            {formatInsightCurrency(summary.total_spent)}
+            {formatCurrency(summary.total_spent)}
           </Text>
           <Text style={styles.summaryLabel}>Total spent</Text>
         </View>
@@ -200,12 +200,12 @@ function MonthlySummaryCard({
       <View style={styles.summaryMetricRow}>
         <SummaryMetric
           label="Budget"
-          value={formatInsightCurrency(summary.budget_limit)}
+          value={formatCurrency(summary.budget_limit)}
         />
         <SummaryMetric
           label="Remaining"
           tone="primary"
-          value={formatInsightCurrency(summary.remaining_budget)}
+          value={formatCurrency(summary.remaining_budget)}
         />
         <SummaryMetric
           label="Entries"
@@ -376,7 +376,7 @@ function CategoryInsightCard({ category }: { category: CategoryInsightMock }) {
         {category.name}
       </Text>
       <Text adjustsFontSizeToFit numberOfLines={1} style={styles.categoryAmount}>
-        {formatInsightCurrency(category.amount)}
+        {formatCurrency(category.amount)}
       </Text>
       <Text style={styles.categoryNote}>{category.note}</Text>
     </View>
