@@ -1,5 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { colors, fonts, spacing } from "../constants/theme";
-import { routes } from "../navigation/routes";
+import { getAuthErrorMessage, logout } from "../services/authService";
 import { getMockProfileOverview } from "../services/profileMock";
 import type { MainTabScreenProps } from "../types/navigation";
 
@@ -42,6 +42,8 @@ const appSettings: SettingItem[] = [
 export function ProfileScreen({ navigation }: ProfileScreenProps) {
   const { width } = useWindowDimensions();
   const isCompact = width < 360;
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -62,12 +64,18 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
     });
   }, [navigation]);
 
-  function handleSignOut() {
-    // The login screen lives in the parent stack, not in the tabs.
-    navigation.getParent()?.reset({
-      index: 0,
-      routes: [{ name: routes.login }]
-    });
+  async function handleSignOut() {
+    setSignOutError("");
+    setIsSigningOut(true);
+
+    try {
+      // The navigator returns to login once the session is gone.
+      await logout();
+    } catch (reason) {
+      setSignOutError(getAuthErrorMessage(reason));
+    } finally {
+      setIsSigningOut(false);
+    }
   }
 
   return (
@@ -85,9 +93,15 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             <FinancialSummary isCompact={isCompact} />
             <SettingsSection items={accountSettings} title="Account" />
             <SettingsSection items={appSettings} title="App" />
+            {signOutError ? (
+              <Text accessibilityRole="alert" style={styles.signOutError}>
+                {signOutError}
+              </Text>
+            ) : null}
             <Pressable
               accessibilityLabel="Sign Out"
               accessibilityRole="button"
+              disabled={isSigningOut}
               onPress={handleSignOut}
               style={({ pressed }) => [
                 styles.signOutButton,
@@ -95,7 +109,9 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
               ]}
             >
               <MaterialIcons color={colors.danger} name="logout" size={20} />
-              <Text style={styles.signOutText}>Sign Out</Text>
+              <Text style={styles.signOutText}>
+                {isSigningOut ? "Signing out..." : "Sign Out"}
+              </Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -472,6 +488,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     lineHeight: 10,
     textTransform: "uppercase"
+  },
+  signOutError: {
+    color: colors.danger,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center"
   },
   signOutButton: {
     alignItems: "center",
