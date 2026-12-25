@@ -1,6 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,104 +12,37 @@ import {
   useWindowDimensions
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { DateField } from "../components/DateField";
+import { FormMessage } from "../components/FormMessage";
 import { TopAppBar } from "../components/TopAppBar";
+import {
+  expenseCategories,
+  type ExpenseCategoryOption
+} from "../constants/expenseCategories";
 import { colors, fonts, spacing } from "../constants/theme";
+import { NOTE_MAX_LENGTH, useTransactionForm } from "../hooks/useTransactionForm";
 import { routes } from "../navigation/routes";
+import { createExpense } from "../services/expenseApi";
 import type { ExpenseCategory } from "../types/api";
 import type { RootStackParamList } from "../types/navigation";
-import { getLocalDate } from "../utils/date";
-import { parseAmount } from "../utils/money";
 
 type AddExpenseScreenProps = NativeStackScreenProps<
   RootStackParamList,
   "AddExpense"
 >;
 
-type ExpenseCategoryOption = {
-  label: string;
-  value: ExpenseCategory;
-  icon: keyof typeof MaterialIcons.glyphMap;
-};
-
-type ExpenseFormErrors = {
-  amount?: string;
-  category?: string;
-  date?: string;
-};
-
-const expenseCategories: ExpenseCategoryOption[] = [
-  { label: "Food", value: "food", icon: "restaurant" },
-  { label: "Transport", value: "transport", icon: "commute" },
-  { label: "Social", value: "social", icon: "celebration" },
-  { label: "Bills", value: "bills", icon: "receipt-long" },
-  { label: "Education", value: "education", icon: "school" },
-  { label: "Rent", value: "rent", icon: "home" },
-  { label: "Groceries", value: "groceries", icon: "local-grocery-store" },
-  { label: "Other", value: "other", icon: "more-horiz" }
-];
-
 export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
   const contentWidth = Math.min(width - spacing.md * 2, 448);
   const chipSize = Math.max(84, Math.floor((contentWidth - 24) / 3));
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("");
-  const [date, setDate] = useState(() => getLocalDate());
-  const [description, setDescription] = useState("");
-  const [errors, setErrors] = useState<ExpenseFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-
-  const selectedCategoryLabel = useMemo(
-    () => expenseCategories.find((item) => item.value === category)?.label,
-    [category]
-  );
-
-  function validateForm() {
-    const nextErrors: ExpenseFormErrors = {};
-    const normalizedAmount = amount.trim();
-    const numericAmount = parseAmount(normalizedAmount);
-
-    if (!normalizedAmount) {
-      nextErrors.amount = "Amount is required.";
-    } else if (numericAmount === null) {
-      nextErrors.amount = "Amount must be numeric.";
-    } else if (numericAmount <= 0) {
-      nextErrors.amount = "Amount must be greater than 0.";
-    }
-
-    if (!category) {
-      nextErrors.category = "Choose a category.";
-    }
-
-    if (!date.trim()) {
-      nextErrors.date = "Date is required.";
-    }
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }
-
-  async function handleSubmit() {
-    setSuccessMessage("");
-
-    if (!validateForm()) {
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    await new Promise((resolve) => {
-      setTimeout(resolve, 450);
-    });
-
-    // TODO: Wire expenseApi.createExpense here when backend integration is in scope.
-    setIsSubmitting(false);
-    setSuccessMessage(
-      `${selectedCategoryLabel ?? "Expense"} saved as a mock expense.`
-    );
-  }
+  const form = useTransactionForm<ExpenseCategory>({
+    optionRequiredMessage: "Choose a category.",
+    resource: "expense",
+    save: ({ amount, date, note, option }) =>
+      createExpense({ amount, category: option, expense_date: date, note }),
+    savedMessage: "Expense saved."
+  });
 
   function handleCancel() {
     if (navigation.canGoBack()) {
@@ -147,20 +79,17 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
                 <Text style={styles.currencySymbol}>₺</Text>
                 <TextInput
                   accessibilityLabel="Amount"
+                  editable={!form.isSubmitting}
                   keyboardType="decimal-pad"
-                  onChangeText={(value) => {
-                    setAmount(value);
-                    setErrors((current) => ({ ...current, amount: undefined }));
-                    setSuccessMessage("");
-                  }}
+                  onChangeText={form.changeAmount}
                   placeholder="0,00"
                   placeholderTextColor="#9aa8a0"
                   returnKeyType="done"
                   style={[styles.amountInput, isNarrow && styles.amountInputNarrow]}
-                  value={amount}
+                  value={form.amount}
                 />
               </View>
-              <FormErrorText message={errors.amount} />
+              <FormErrorText message={form.errors.amount} />
             </View>
 
             <View style={styles.section}>
@@ -170,89 +99,58 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
                   <CategoryChip
                     category={item}
                     key={item.value}
-                    onPress={() => {
-                      setCategory(item.value);
-                      setErrors((current) => ({
-                        ...current,
-                        category: undefined
-                      }));
-                      setSuccessMessage("");
-                    }}
-                    selected={category === item.value}
+                    disabled={form.isSubmitting}
+                    onPress={() => form.changeOption(item.value)}
+                    selected={form.option === item.value}
                     width={chipSize}
                   />
                 ))}
               </View>
-              <FormErrorText message={errors.category} />
+              <FormErrorText message={form.errors.option} />
             </View>
 
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>Date</Text>
-              <View style={styles.fieldWrap}>
-                <MaterialIcons
-                  color={colors.muted}
-                  name="calendar-today"
-                  size={20}
-                />
-                <TextInput
-                  accessibilityLabel="Date"
-                  inputMode="numeric"
-                  onChangeText={(value) => {
-                    setDate(value);
-                    setErrors((current) => ({ ...current, date: undefined }));
-                    setSuccessMessage("");
-                  }}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor="#7a887f"
-                  style={styles.fieldInput}
-                  value={date}
-                />
-              </View>
-              <FormErrorText message={errors.date} />
+              <DateField
+                disabled={form.isSubmitting}
+                onChange={form.changeDate}
+                value={form.date}
+              />
             </View>
 
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>Notes</Text>
               <TextInput
                 accessibilityLabel="Description"
+                editable={!form.isSubmitting}
+                maxLength={NOTE_MAX_LENGTH}
                 multiline
-                onChangeText={(value) => {
-                  setDescription(value);
-                  setSuccessMessage("");
-                }}
+                onChangeText={form.changeNote}
                 placeholder="What was this for?"
                 placeholderTextColor="#7a887f"
                 style={[styles.notesInput, isNarrow && styles.notesInputNarrow]}
                 textAlignVertical="top"
-                value={description}
+                value={form.note}
               />
             </View>
 
-            {successMessage ? (
-              <View accessibilityRole="alert" style={styles.successBox}>
-                <MaterialIcons
-                  color={colors.primary}
-                  name="check-circle"
-                  size={20}
-                />
-                <Text style={styles.successText}>{successMessage}</Text>
-              </View>
-            ) : null}
+            <FormMessage message={form.errorMessage} tone="error" />
+            <FormMessage message={form.successMessage} tone="success" />
 
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
-                disabled={isSubmitting}
-                onPress={handleSubmit}
+                disabled={form.isSubmitting}
+                onPress={form.submit}
                 style={({ pressed }) => [
                   styles.saveButton,
-                  isSubmitting && styles.disabledButton,
-                  pressed && !isSubmitting && styles.pressedButton
+                  form.isSubmitting && styles.disabledButton,
+                  pressed && !form.isSubmitting && styles.pressedButton
                 ]}
               >
                 <MaterialIcons color={colors.surface} name="check-circle" size={20} />
                 <Text style={styles.saveButtonText}>
-                  {isSubmitting ? "Saving..." : "Save Expense"}
+                  {form.isSubmitting ? "Saving..." : "Save Expense"}
                 </Text>
               </Pressable>
 
@@ -276,11 +174,13 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
 
 function CategoryChip({
   category,
+  disabled,
   onPress,
   selected,
   width
 }: {
   category: ExpenseCategoryOption;
+  disabled: boolean;
   onPress: () => void;
   selected: boolean;
   width: number;
@@ -289,7 +189,8 @@ function CategoryChip({
     <Pressable
       accessibilityLabel={category.label}
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.categoryChip,
@@ -458,31 +359,6 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontWeight: "700"
   },
-  fieldWrap: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 50,
-    paddingHorizontal: 12,
-    shadowColor: colors.text,
-    shadowOffset: { height: 2, width: 0 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 1
-  },
-  fieldInput: {
-    color: colors.text,
-    flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    minWidth: 0,
-    paddingVertical: 12
-  },
   notesInput: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -509,24 +385,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: 12,
     lineHeight: 16
-  },
-  successBox: {
-    alignItems: "center",
-    backgroundColor: colors.primaryMuted,
-    borderColor: "#73db9e",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 10
-  },
-  successText: {
-    color: "#00522f",
-    flex: 1,
-    fontFamily: fonts.bodyMedium,
-    fontSize: 13,
-    lineHeight: 18
   },
   actions: {
     gap: 12,

@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getLocalDate, getLocalMonth } from "./date";
+import {
+  formatDate,
+  getLocalDate,
+  getLocalMonth,
+  parseLocalDate
+} from "./date";
 
 // vitest.config.mts runs the tests in Europe/Istanbul (UTC+3).
 describe("local day and month", () => {
@@ -23,5 +28,18 @@ describe("local day and month", () => {
 
     expect(getLocalDate()).toBe("2027-01-01");
     expect(getLocalMonth()).toBe("2027-01");
+  });
+});
+
+describe("picked dates", () => {
+  it.each(["2026-07-01", "2026-12-31", "2028-02-29"])(
+    "keeps %s on the same day",
+    (value) => {
+      expect(getLocalDate(parseLocalDate(value))).toBe(value);
+    }
+  );
+
+  it("formats a date for display", () => {
+    expect(formatDate("2026-07-05")).toBe("5 Jul 2026");
   });
 });

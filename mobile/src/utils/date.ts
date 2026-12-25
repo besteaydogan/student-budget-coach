@@ -16,3 +16,18 @@ export function getLocalDate(date: Date = new Date()): ISODateString {
 export function getLocalMonth(date: Date = new Date()): YearMonthString {
   return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}`;
 }
+
+/** Midnight on the device; new Date("2026-07-15") would be midnight in UTC. */
+export function parseLocalDate(value: ISODateString): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** "2026-07-05" becomes "5 Jul 2026". */
+export function formatDate(value: ISODateString): string {
+  return parseLocalDate(value).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+}
