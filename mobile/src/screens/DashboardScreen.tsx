@@ -1,6 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,15 +9,21 @@ import {
   useWindowDimensions
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CategorySpendingGrid } from "../components/CategorySpendingGrid";
+import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
+import { TransactionRow } from "../components/TransactionRow";
 import { colors, fonts, spacing } from "../constants/theme";
-import { routes } from "../navigation/routes";
 import {
-  dashboardMock,
-  type DashboardCategorySpending,
-  type DashboardTransaction
-} from "../services/dashboardMock";
+  useDashboardSummary,
+  useProfile,
+  useSpendingByCategory
+} from "../hooks/useMonthlyData";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
+import { routes } from "../navigation/routes";
+import type { DashboardBudgetSummary, RecentTransaction } from "../types/api";
 import type { MainTabScreenProps } from "../types/navigation";
+import { getDaysUntilNextMonth, getLocalMonth, formatMonth } from "../utils/date";
 import { formatCurrency } from "../utils/money";
 
 type DashboardScreenProps = MainTabScreenProps<"Dashboard">;
@@ -24,7 +31,26 @@ type DashboardScreenProps = MainTabScreenProps<"Dashboard">;
 export function DashboardScreen({ navigation }: DashboardScreenProps) {
   const { width } = useWindowDimensions();
   const isCompact = width < 360;
-  const summary = dashboardMock;
+  const month = getLocalMonth();
+  const summaryQuery = useDashboardSummary(month);
+  const categoriesQuery = useSpendingByCategory(month);
+  const profileQuery = useProfile();
+  const refresh = () =>
+    Promise.all([
+      summaryQuery.refetch(),
+      categoriesQuery.refetch(),
+      profileQuery.refetch()
+    ]);
+  const pull = usePullToRefresh(refresh);
+  const summary = summaryQuery.data;
+  const userName = profileQuery.data?.full_name;
+
+  function openTransaction(transaction: RecentTransaction) {
+    navigation.navigate(
+      transaction.type === "income" ? routes.addIncome : routes.addExpense,
+      { transaction }
+    );
+  }
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
@@ -35,19 +61,30 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
             styles.scrollContent,
             isCompact && styles.scrollContentCompact
           ]}
+          refreshControl={
+            <RefreshControl
+              onRefresh={pull.onRefresh}
+              refreshing={pull.refreshing}
+              tintColor={colors.primary}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
             <View style={styles.greetingBlock}>
-              <Text style={styles.greeting}>Hello, {summary.userName}</Text>
-              <Text style={styles.statementDate}>{summary.statementDate}</Text>
+              <Text numberOfLines={1} style={styles.greeting}>
+                {userName ? `Hello, ${userName}` : "Hello"}
+              </Text>
+              <Text style={styles.statementDate}>{formatMonth(month)}</Text>
             </View>
 
-            <BalanceCard
-              income={summary.total_income}
-              expense={summary.total_expense}
-              remaining={summary.remaining_budget}
-            />
+            {summary ? (
+              <BalanceCard
+                balance={summary.net_balance}
+                expense={summary.total_expense}
+                income={summary.total_income}
+              />
+            ) : null}
 
             <View style={[styles.quickActions, isCompact && styles.quickActionsCompact]}>
               <QuickActionButton
@@ -63,49 +100,70 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
               />
             </View>
 
-            <BudgetProgressCard
-              budget={summary.monthly_budget}
-              expense={summary.total_expense}
-              remaining={summary.remaining_budget}
-              resetLabel={summary.resetLabel}
-              usagePercent={summary.budget_usage_percent}
-            />
+            {summary ? (
+              <>
+                <BudgetProgressCard
+                  budget={summary.budget}
+                  onSetBudget={() => navigation.navigate(routes.budget)}
+                />
 
-            <View style={styles.section}>
-              <View style={styles.sectionHeadingRow}>
-                <Text style={styles.sectionTitle}>Spending by Category</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => navigation.navigate(routes.insights)}
-                  style={({ pressed }) => pressed && styles.linkPressed}
-                >
-                  <Text style={styles.sectionLink}>Insights</Text>
-                </Pressable>
-              </View>
-              <View style={styles.categoryGrid}>
-                {summary.spending_by_category.map((category) => (
-                  <CategorySpendingCard
-                    category={category}
-                    key={category.name}
+                {summary.recent_transactions.length === 0 ? (
+                  <EmptyState
+                    icon="receipt-long"
+                    message="Add your first expense or income to see where your money goes."
+                    title="Nothing recorded this month"
                   />
-                ))}
-              </View>
-            </View>
+                ) : (
+                  <>
+                    {summary.total_expense > 0 ? (
+                      <View style={styles.section}>
+                        <SectionHeading
+                          linkLabel="Insights"
+                          onPress={() => navigation.navigate(routes.insights)}
+                          title="Spending by Category"
+                        />
+                        {categoriesQuery.data ? (
+                          <CategorySpendingGrid
+                            categories={categoriesQuery.data.categories}
+                          />
+                        ) : categoriesQuery.error ? (
+                          <ErrorState
+                            message={categoriesQuery.error.message}
+                            onRetry={() => void categoriesQuery.refetch()}
+                          />
+                        ) : (
+                          <LoadingState />
+                        )}
+                      </View>
+                    ) : null}
 
-            <View style={styles.section}>
-              <View style={styles.sectionHeadingRow}>
-                <Text style={styles.sectionTitle}>Recent Transactions</Text>
-                <Text style={styles.sectionLink}>See All</Text>
-              </View>
-              <View style={styles.transactionList}>
-                {summary.recent_transactions.map((transaction) => (
-                  <RecentTransactionItem
-                    key={transaction.id}
-                    transaction={transaction}
-                  />
-                ))}
-              </View>
-            </View>
+                    <View style={styles.section}>
+                      <SectionHeading
+                        linkLabel="See All"
+                        onPress={() => navigation.navigate(routes.transactions)}
+                        title="Recent Transactions"
+                      />
+                      <View style={styles.transactionList}>
+                        {summary.recent_transactions.map((transaction) => (
+                          <TransactionRow
+                            key={transaction.id}
+                            onPress={() => openTransaction(transaction)}
+                            transaction={transaction}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  </>
+                )}
+              </>
+            ) : summaryQuery.error ? (
+              <ErrorState
+                message={summaryQuery.error.message}
+                onRetry={() => void refresh()}
+              />
+            ) : (
+              <LoadingState />
+            )}
           </View>
         </ScrollView>
       </View>
@@ -113,21 +171,49 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
   );
 }
 
-function BalanceCard({
-  income,
-  expense,
-  remaining
+function SectionHeading({
+  linkLabel,
+  onPress,
+  title
 }: {
-  income: number;
+  linkLabel: string;
+  onPress: () => void;
+  title: string;
+}) {
+  return (
+    <View style={styles.sectionHeadingRow}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={12}
+        onPress={onPress}
+        style={({ pressed }) => pressed && styles.linkPressed}
+      >
+        <Text style={styles.sectionLink}>{linkLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function BalanceCard({
+  balance,
+  expense,
+  income
+}: {
+  balance: number;
   expense: number;
-  remaining: number;
+  income: number;
 }) {
   return (
     <View style={styles.balanceCard}>
       <View style={styles.balanceAccent} />
-      <Text style={styles.balanceKicker}>Total Available Balance</Text>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.balanceValue}>
-        {formatCurrency(remaining)}
+      <Text style={styles.balanceKicker}>Balance This Month</Text>
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={[styles.balanceValue, balance < 0 && styles.dangerText]}
+      >
+        {formatCurrency(balance)}
       </Text>
       <View style={styles.balanceSplit}>
         <SummaryMetric
@@ -215,123 +301,71 @@ function QuickActionButton({
 
 function BudgetProgressCard({
   budget,
-  expense,
-  remaining,
-  resetLabel,
-  usagePercent
+  onSetBudget
 }: {
-  budget: number;
-  expense: number;
-  remaining: number;
-  resetLabel: string;
-  usagePercent: number;
+  budget: DashboardBudgetSummary;
+  onSetBudget: () => void;
 }) {
-  const progressWidth = `${Math.min(usagePercent, 100)}%` as const;
+  if (budget.target_amount <= 0) {
+    return (
+      <View style={styles.progressCard}>
+        <View>
+          <Text style={styles.progressTitle}>Monthly Spend Limit</Text>
+          <Text style={styles.progressSubtitle}>
+            Set a budget to see how much you have left this month.
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={onSetBudget}
+          style={({ pressed }) => pressed && styles.linkPressed}
+        >
+          <Text style={styles.sectionLink}>Set a budget</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
-  // TODO: Replace dashboardMock with getDashboardSummary after backend auth/API are ready.
+  const isOver = budget.remaining_amount < 0;
+  const usagePercent = Math.round(budget.usage_percent);
+  const daysLeft = getDaysUntilNextMonth();
+
   return (
     <View style={styles.progressCard}>
       <View style={styles.progressHeader}>
         <View style={styles.progressTitleWrap}>
           <Text style={styles.progressTitle}>Monthly Spend Limit</Text>
           <Text style={styles.progressSubtitle}>
-            {usagePercent}% of {formatCurrency(budget)} used
+            {usagePercent}% of {formatCurrency(budget.target_amount)} used
           </Text>
         </View>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.progressRemaining}>
-          {formatCurrency(remaining)} left
+        <Text
+          adjustsFontSizeToFit
+          numberOfLines={1}
+          style={[styles.progressRemaining, isOver && styles.dangerText]}
+        >
+          {formatCurrency(Math.abs(budget.remaining_amount))}{" "}
+          {isOver ? "over" : "left"}
         </Text>
       </View>
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: progressWidth }]} />
+        <View
+          style={[
+            styles.progressFill,
+            isOver && styles.progressFillDanger,
+            { width: `${Math.min(usagePercent, 100)}%` }
+          ]}
+        />
       </View>
       <View style={styles.progressFooter}>
         <Text style={styles.progressFootnote}>
-          Spent {formatCurrency(expense)}
+          Spent {formatCurrency(budget.spent_amount)}
         </Text>
-        <Text style={styles.progressFootnote}>{resetLabel}</Text>
-      </View>
-    </View>
-  );
-}
-
-function CategorySpendingCard({
-  category
-}: {
-  category: DashboardCategorySpending;
-}) {
-  const usage = Math.min(Math.round((category.amount / category.budget) * 100), 100);
-
-  return (
-    <View style={styles.categoryCard}>
-      <View style={styles.categoryHeader}>
-        <View
-          style={[
-            styles.categoryIconWrap,
-            { backgroundColor: category.surfaceColor }
-          ]}
-        >
-          <MaterialIcons color={category.color} name={category.icon} size={20} />
-        </View>
-        <Text style={styles.categoryPercent}>{usage}%</Text>
-      </View>
-      <Text numberOfLines={1} style={styles.categoryName}>
-        {category.name}
-      </Text>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.categoryAmount}>
-        {formatCurrency(category.amount)}
-      </Text>
-      <View style={styles.categoryTrack}>
-        <View
-          style={[
-            styles.categoryFill,
-            { backgroundColor: category.color, width: `${usage}%` }
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
-function RecentTransactionItem({
-  transaction
-}: {
-  transaction: DashboardTransaction;
-}) {
-  const isIncome = transaction.type === "income";
-
-  return (
-    <View style={styles.transactionItem}>
-      <View
-        style={[
-          styles.transactionIconWrap,
-          isIncome ? styles.transactionIconIncome : styles.transactionIconExpense
-        ]}
-      >
-        <MaterialIcons
-          color={isIncome ? colors.surface : colors.primary}
-          name={transaction.icon}
-          size={21}
-        />
-      </View>
-      <View style={styles.transactionTextWrap}>
-        <Text numberOfLines={1} style={styles.transactionTitle}>
-          {transaction.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.transactionMeta}>
-          {transaction.category} · {transaction.date}
+        <Text style={styles.progressFootnote}>
+          Resets in {daysLeft} {daysLeft === 1 ? "day" : "days"}
         </Text>
       </View>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[
-          styles.transactionAmount,
-          isIncome && styles.transactionAmountIncome
-        ]}
-      >
-        {formatCurrency(transaction.amount)}
-      </Text>
     </View>
   );
 }
@@ -529,7 +563,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     lineHeight: 20,
-    maxWidth: 116,
+    maxWidth: 150,
     textAlign: "right"
   },
   progressTrack: {
@@ -542,6 +576,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 999,
     height: "100%"
+  },
+  progressFillDanger: {
+    backgroundColor: colors.danger
+  },
+  dangerText: {
+    color: colors.danger
   },
   progressFooter: {
     flexDirection: "row",
@@ -579,120 +619,7 @@ const styles = StyleSheet.create({
   linkPressed: {
     opacity: 0.7
   },
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm
-  },
-  categoryCard: {
-    backgroundColor: colors.surface,
-    borderColor: "#e2e8f0",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexBasis: "48%",
-    flexGrow: 1,
-    gap: spacing.sm,
-    minWidth: 136,
-    padding: spacing.md
-  },
-  categoryHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  categoryIconWrap: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
-  categoryPercent: {
-    color: colors.muted,
-    fontFamily: fonts.label,
-    fontSize: 12,
-    fontWeight: "700",
-    lineHeight: 16
-  },
-  categoryName: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20
-  },
-  categoryAmount: {
-    color: colors.muted,
-    fontFamily: fonts.bodyMedium,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  categoryTrack: {
-    backgroundColor: colors.surfaceLow,
-    borderRadius: 999,
-    height: 6,
-    overflow: "hidden"
-  },
-  categoryFill: {
-    borderRadius: 999,
-    height: "100%"
-  },
   transactionList: {
     gap: spacing.sm
-  },
-  transactionItem: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: "#e2e8f0",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 68,
-    padding: 12
-  },
-  transactionIconWrap: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 42,
-    justifyContent: "center",
-    width: 42
-  },
-  transactionIconIncome: {
-    backgroundColor: colors.primary
-  },
-  transactionIconExpense: {
-    backgroundColor: colors.primaryMuted
-  },
-  transactionTextWrap: {
-    flex: 1,
-    minWidth: 0
-  },
-  transactionTitle: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20
-  },
-  transactionMeta: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 2
-  },
-  transactionAmount: {
-    color: colors.text,
-    flexShrink: 1,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20,
-    maxWidth: 92,
-    textAlign: "right"
-  },
-  transactionAmountIncome: {
-    color: colors.primary
   }
 });
