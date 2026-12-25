@@ -11,9 +11,9 @@ from typing import Any, LiteralString
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from psycopg import errors, sql
+from psycopg import sql
 
-from app.core.database import DictConnection
+from app.core.database import DictConnection, missing_account_is_401
 
 Row = dict[str, Any]
 
@@ -65,7 +65,7 @@ def list_transactions(
 def create_transaction(
     db: DictConnection, table: TransactionTable, user_id: UUID, values: Mapping
 ) -> Row:
-    try:
+    with missing_account_is_401():
         created = db.execute(
             table.query(
                 "insert into {table} (user_id, category_id, amount, {date_field}, note)"
@@ -80,11 +80,6 @@ def create_transaction(
                 "note": values["note"],
             },
         ).fetchone()
-    except errors.ForeignKeyViolation as error:
-        # The token outlives a deleted account by up to an hour.
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists"
-        ) from error
     assert created is not None
     return _get(db, table, user_id, created["id"])
 

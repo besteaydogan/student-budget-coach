@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from psycopg import Connection
+from psycopg import Connection, errors
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import ConnectionPool
 
@@ -64,6 +64,21 @@ def user_connection(pool: DictPool, user_id: UUID) -> Iterator[DictConnection]:
             (json.dumps(claims),),
         )
         yield conn
+
+
+@contextmanager
+def missing_account_is_401() -> Iterator[None]:
+    """A token outlives a deleted account by up to an hour."""
+    try:
+        yield
+    except errors.ForeignKeyViolation as error:
+        raise account_not_found() from error
+
+
+def account_not_found() -> HTTPException:
+    return HTTPException(
+        status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists"
+    )
 
 
 def get_user_db(request: Request, user_id: CurrentUserId) -> Iterator[DictConnection]:

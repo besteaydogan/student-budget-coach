@@ -419,6 +419,8 @@ FastAPI API -> Supabase Postgres
 - **Notlar / validasyonlar:**
   - `month` yil-ay formatinda olmalidir.
   - `target_amount`, `spent_amount` ve `remaining_amount` decimal/number olarak doner.
+  - Butce asilirsa `remaining_amount` eksi doner, `usage_percent` 100'u gecer.
+  - Butce hedefi yoksa ya da `0` ise `usage_percent` `0` doner.
   - Butce hedefi yoksa `target_amount` `0`; `id`, `created_at` ve `updated_at` `null` doner.
 
 ### Butce Hedefi Olustur veya Guncelle

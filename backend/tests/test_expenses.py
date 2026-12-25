@@ -5,16 +5,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.schemas.common import ExpenseCategory
+from tests.conftest import add_expense as add
 from tests.conftest import as_user
 
 EXPENSES = "/api/v1/expenses"
-
-
-def add(client: TestClient, **changes: object) -> dict:
-    payload = {"amount": 120.5, "category": "food", "expense_date": "2026-12-05"}
-    response = client.post(EXPENSES, json=payload | changes)
-    assert response.status_code == 200, response.text
-    return response.json()
 
 
 def ids(client: TestClient, query: str = "") -> list[str]:

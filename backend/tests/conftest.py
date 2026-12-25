@@ -91,6 +91,28 @@ def client(
         yield client
 
 
+def add_expense(client: TestClient, **changes: object) -> dict:
+    payload = {"amount": 120.5, "category": "food", "expense_date": "2026-12-05"}
+    response = client.post("/api/v1/expenses", json=payload | changes)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def add_income(client: TestClient, **changes: object) -> dict:
+    payload = {"amount": 2500, "source": "scholarship", "income_date": "2026-12-01"}
+    response = client.post("/api/v1/incomes", json=payload | changes)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def set_budget(client: TestClient, amount: float, month: str = "2026-12") -> dict:
+    response = client.put(
+        "/api/v1/budgets/current", json={"month": month, "target_amount": amount}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
 def as_user(user_id: UUID) -> dict[str, str]:
     return {TEST_USER_HEADER: str(user_id)}
 
