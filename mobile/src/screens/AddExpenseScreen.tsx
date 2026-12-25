@@ -1,12 +1,10 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,10 +12,14 @@ import {
   View,
   useWindowDimensions
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { TopAppBar } from "../components/TopAppBar";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import type { ExpenseCategory } from "../types/api";
 import type { RootStackParamList } from "../types/navigation";
+import { getLocalDate } from "../utils/date";
+import { parseAmount } from "../utils/money";
 
 type AddExpenseScreenProps = NativeStackScreenProps<
   RootStackParamList,
@@ -47,17 +49,6 @@ const expenseCategories: ExpenseCategoryOption[] = [
   { label: "Other", value: "other", icon: "more-horiz" }
 ];
 
-const profileImageUri =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuBRpVu0e4YMy3G_mjm9bfiyp4sOr9soKcLgNomccMyHXsKHqIc9be-2PJ8knGfv9P5cB1saPW0yxiXui67eR7y4lVUGlj6rQ92_raglG4mtMErW4-vBLKHLYUmRZ9JxnlW0smT9WhbnevBVhiFaF8z7XeqIxZbatCaCy4t-Yu6Q2D19mbL4z1K0LNTU5onWjPIrveoWcPgNslKMYUcBxPv6JaiViE_0QvaGctqcbEmyNdooK19NHDPblw";
-
-function getTodayInputValue() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function parseAmount(value: string) {
-  return Number(value.replace(",", "."));
-}
-
 export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
@@ -65,7 +56,7 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
   const chipSize = Math.max(84, Math.floor((contentWidth - 24) / 3));
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
-  const [date, setDate] = useState(getTodayInputValue);
+  const [date, setDate] = useState(() => getLocalDate());
   const [description, setDescription] = useState("");
   const [errors, setErrors] = useState<ExpenseFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,12 +67,6 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
     [category]
   );
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerShown: false
-    });
-  }, [navigation]);
-
   function validateForm() {
     const nextErrors: ExpenseFormErrors = {};
     const normalizedAmount = amount.trim();
@@ -89,7 +74,7 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
 
     if (!normalizedAmount) {
       nextErrors.amount = "Amount is required.";
-    } else if (!Number.isFinite(numericAmount)) {
+    } else if (numericAmount === null) {
       nextErrors.amount = "Amount must be numeric.";
     } else if (numericAmount <= 0) {
       nextErrors.amount = "Amount must be greater than 0.";
@@ -133,7 +118,7 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
       return;
     }
 
-    navigation.navigate(routes.dashboard);
+    navigation.navigate(routes.main, { screen: routes.dashboard });
   }
 
   return (
@@ -142,12 +127,9 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.screen}
       >
-        <TopAppBar navigation={navigation} />
+        <TopAppBar />
         <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            isNarrow && styles.scrollContentNarrow
-          ]}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -162,7 +144,7 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
             <View style={styles.amountCard}>
               <Text style={styles.amountLabel}>Amount</Text>
               <View style={styles.amountInputRow}>
-                <Text style={styles.currencySymbol}>$</Text>
+                <Text style={styles.currencySymbol}>₺</Text>
                 <TextInput
                   accessibilityLabel="Amount"
                   keyboardType="decimal-pad"
@@ -171,7 +153,7 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
                     setErrors((current) => ({ ...current, amount: undefined }));
                     setSuccessMessage("");
                   }}
-                  placeholder="0.00"
+                  placeholder="0,00"
                   placeholderTextColor="#9aa8a0"
                   returnKeyType="done"
                   style={[styles.amountInput, isNarrow && styles.amountInputNarrow]}
@@ -287,94 +269,8 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
             </View>
           </View>
         </ScrollView>
-        <BottomNav navigation={navigation} />
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function TopAppBar({
-  navigation
-}: {
-  navigation: AddExpenseScreenProps["navigation"];
-}) {
-  return (
-    <View style={styles.topAppBar}>
-      <Pressable
-        accessibilityLabel="Menu"
-        accessibilityRole="button"
-        onPress={() => navigation.navigate(routes.dashboard)}
-        style={({ pressed }) => [
-          styles.topIconButton,
-          pressed && styles.topIconPressed
-        ]}
-      >
-        <MaterialIcons color={colors.primary} name="menu" size={25} />
-      </Pressable>
-      <Text style={styles.brandTitle}>BudgetWise</Text>
-      <Pressable
-        accessibilityLabel="Profile"
-        accessibilityRole="button"
-        onPress={() => navigation.navigate(routes.profile)}
-        style={({ pressed }) => [
-          styles.avatarButton,
-          pressed && styles.topIconPressed
-        ]}
-      >
-        <Image source={{ uri: profileImageUri }} style={styles.avatarImage} />
-      </Pressable>
-    </View>
-  );
-}
-
-function BottomNav({
-  navigation
-}: {
-  navigation: AddExpenseScreenProps["navigation"];
-}) {
-  const items: Array<{
-    label: string;
-    icon: keyof typeof MaterialIcons.glyphMap;
-    route: keyof RootStackParamList;
-    active?: boolean;
-  }> = [
-    { label: "Dashboard", icon: "dashboard", route: routes.dashboard },
-    { label: "Add", icon: "add-circle", route: routes.add, active: true },
-    { label: "Budget", icon: "account-balance-wallet", route: routes.budget },
-    { label: "Insights", icon: "insights", route: routes.insights },
-    { label: "Profile", icon: "person", route: routes.profile }
-  ];
-
-  return (
-    <View style={styles.bottomNav}>
-      {items.map((item) => (
-        <Pressable
-          accessibilityRole="button"
-          key={item.label}
-          onPress={() => navigation.navigate(item.route)}
-          style={({ pressed }) => [
-            styles.navItem,
-            item.active && styles.navItemActive,
-            pressed && styles.navItemPressed
-          ]}
-        >
-          <MaterialIcons
-            color={item.active ? "#f6fff5" : colors.secondary}
-            name={item.icon}
-            size={22}
-          />
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.navLabel,
-              item.active && styles.navLabelActive
-            ]}
-          >
-            {item.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
   );
 }
 
@@ -437,57 +333,11 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1
   },
-  topAppBar: {
-    alignItems: "center",
-    backgroundColor: colors.background,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 56,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    shadowColor: colors.text,
-    shadowOffset: { height: 1, width: 0 },
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    elevation: 2,
-    zIndex: 2
-  },
-  topIconButton: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  topIconPressed: {
-    backgroundColor: colors.surfaceLow,
-    opacity: 0.78
-  },
-  brandTitle: {
-    color: colors.primary,
-    fontFamily: fonts.headline,
-    fontSize: 24,
-    fontWeight: "700",
-    lineHeight: 32
-  },
-  avatarButton: {
-    borderRadius: 999,
-    height: 40,
-    overflow: "hidden",
-    width: 40
-  },
-  avatarImage: {
-    height: "100%",
-    width: "100%"
-  },
   scrollContent: {
     alignItems: "center",
-    paddingBottom: 116,
+    paddingBottom: spacing.xl,
     paddingHorizontal: spacing.md,
     paddingTop: 20
-  },
-  scrollContentNarrow: {
-    paddingBottom: 108
   },
   content: {
     gap: spacing.lg,
@@ -548,18 +398,18 @@ const styles = StyleSheet.create({
   amountInput: {
     color: colors.text,
     fontFamily: fonts.headlineStrong,
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: "800",
-    lineHeight: 56,
+    lineHeight: 48,
     minWidth: 0,
     padding: 0,
     textAlign: "center",
-    width: 170
+    width: 240
   },
   amountInputNarrow: {
-    fontSize: 42,
-    lineHeight: 50,
-    width: 154
+    fontSize: 34,
+    lineHeight: 42,
+    width: 204
   },
   section: {
     gap: spacing.sm
@@ -733,59 +583,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
-  },
-  bottomNav: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderWidth: 1,
-    bottom: 0,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    left: 0,
-    paddingBottom: Platform.OS === "ios" ? 18 : 12,
-    paddingHorizontal: 8,
-    paddingTop: 10,
-    position: "absolute",
-    right: 0,
-    shadowColor: colors.text,
-    shadowOffset: { height: -2, width: 0 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 8
-  },
-  navItem: {
-    alignItems: "center",
-    borderRadius: 12,
-    flex: 1,
-    gap: 3,
-    justifyContent: "center",
-    maxWidth: 70,
-    minHeight: 52,
-    paddingHorizontal: 3,
-    paddingVertical: 5
-  },
-  navItemActive: {
-    backgroundColor: colors.primaryContainer,
-    borderRadius: 999,
-    maxWidth: 76,
-    transform: [{ translateY: -8 }]
-  },
-  navItemPressed: {
-    opacity: 0.72,
-    transform: [{ scale: 0.96 }]
-  },
-  navLabel: {
-    color: colors.secondary,
-    fontFamily: fonts.label,
-    fontSize: 10,
-    fontWeight: "500",
-    lineHeight: 14
-  },
-  navLabelActive: {
-    color: "#f6fff5",
-    fontWeight: "700"
   }
 });

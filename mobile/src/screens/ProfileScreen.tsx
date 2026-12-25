@@ -1,5 +1,4 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLayoutEffect } from "react";
 import {
   Pressable,
@@ -13,9 +12,9 @@ import { ScreenContainer } from "../components/ScreenContainer";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import { getMockProfileOverview } from "../services/profileMock";
-import type { RootStackParamList } from "../types/navigation";
+import type { MainTabScreenProps } from "../types/navigation";
 
-type ProfileScreenProps = NativeStackScreenProps<RootStackParamList, "Profile">;
+type ProfileScreenProps = MainTabScreenProps<"Profile">;
 
 type SettingItem = {
   label: string;
@@ -64,23 +63,19 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
   }, [navigation]);
 
   function handleSignOut() {
-    navigation.reset({
+    // The login screen lives in the parent stack, not in the tabs.
+    navigation.getParent()?.reset({
       index: 0,
       routes: [{ name: routes.login }]
     });
   }
 
-  function navigateTo(routeName: keyof RootStackParamList) {
-    navigation.navigate(routeName);
-  }
-
   return (
-    <ScreenContainer>
+    <ScreenContainer edges={["left", "right"]}>
       <View style={styles.screen}>
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            isCompact && styles.compactScrollContent
           ]}
           showsVerticalScrollIndicator={false}
         >
@@ -104,9 +99,6 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
             </Pressable>
           </View>
         </ScrollView>
-        <ProfileBottomNav
-          onNavigate={navigateTo}
-        />
       </View>
     </ScreenContainer>
   );
@@ -236,67 +228,13 @@ function SettingsListItem({
   );
 }
 
-function ProfileBottomNav({
-  onNavigate
-}: {
-  onNavigate: (routeName: keyof RootStackParamList) => void;
-}) {
-  const items: Array<{
-    label: string;
-    icon: keyof typeof MaterialIcons.glyphMap;
-    route: keyof RootStackParamList;
-    active?: boolean;
-  }> = [
-    { label: "Dashboard", icon: "dashboard", route: routes.dashboard },
-    { label: "Add", icon: "add-circle-outline", route: routes.add },
-    { label: "Budget", icon: "account-balance-wallet", route: routes.budget },
-    { label: "Insights", icon: "insights", route: routes.insights },
-    { label: "Profile", icon: "person", route: routes.profile, active: true }
-  ];
-
-  return (
-    <View style={styles.bottomNav}>
-      {items.map((item) => (
-        <Pressable
-          accessibilityRole="button"
-          key={item.label}
-          onPress={() => onNavigate(item.route)}
-          style={({ pressed }) => [
-            styles.navItem,
-            item.active && styles.navItemActive,
-            pressed && styles.navItemPressed
-          ]}
-        >
-          <MaterialIcons
-            color={item.active ? colors.surface : colors.secondary}
-            name={item.icon}
-            size={22}
-          />
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.navLabel,
-              item.active && styles.navLabelActive
-            ]}
-          >
-            {item.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1
   },
   scrollContent: {
     alignItems: "center",
-    paddingBottom: 104
-  },
-  compactScrollContent: {
-    paddingBottom: 96
+    paddingBottom: spacing.md
   },
   content: {
     gap: spacing.md,
@@ -561,57 +499,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     lineHeight: 20
-  },
-  bottomNav: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 0,
-    borderWidth: 1,
-    bottom: -spacing.md,
-    flexDirection: "row",
-    gap: 2,
-    justifyContent: "space-around",
-    left: -spacing.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-    position: "absolute",
-    right: -spacing.md,
-    shadowColor: colors.text,
-    shadowOffset: { height: -2, width: 0 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 8
-  },
-  navItem: {
-    alignItems: "center",
-    borderRadius: 999,
-    flex: 1,
-    gap: 2,
-    justifyContent: "center",
-    maxWidth: 84,
-    minHeight: 48,
-    paddingHorizontal: 6,
-    paddingVertical: 4
-  },
-  navItemActive: {
-    backgroundColor: colors.primaryContainer,
-    flex: 1.2
-  },
-  navItemPressed: {
-    opacity: 0.74,
-    transform: [{ scale: 0.96 }]
-  },
-  navLabel: {
-    color: colors.secondary,
-    fontFamily: fonts.label,
-    fontSize: 8,
-    fontWeight: "500",
-    lineHeight: 12
-  },
-  navLabelActive: {
-    color: colors.surface,
-    fontWeight: "700"
   },
   headerIconPressed: {
     opacity: 0.7,

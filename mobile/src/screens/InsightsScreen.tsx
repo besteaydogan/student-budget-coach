@@ -1,11 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useLayoutEffect } from "react";
 import {
-  Image,
-  Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,10 +8,11 @@ import {
   useWindowDimensions,
   type DimensionValue
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { TopAppBar } from "../components/TopAppBar";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import {
-  formatInsightCurrency,
   insightsMock,
   type CategoryInsightMock,
   type InsightSeverity,
@@ -24,12 +20,10 @@ import {
   type SpendingAlertMock,
   type TrendSummaryMock
 } from "../services/insightMock";
-import type { RootStackParamList } from "../types/navigation";
+import type { MainTabScreenProps } from "../types/navigation";
+import { formatCurrency } from "../utils/money";
 
-type InsightsScreenProps = NativeStackScreenProps<RootStackParamList, "Insights">;
-
-const profileImageUri =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuARCHjQNczN2vI7sOJDyuZpRmmX4jYe5I3GTTm7FhR9QPw5OTit92saIMgasX1DfEGGAXO6ybu56Z3XTEFeHOe0zdC4tpPhlQ414ettXTHyX3rm-5T80x1bl4chu7py4n14cs7GiRSWSMXYYKTgzaLkFHo96gT1zwFhWu9WtV46uwf4yOvhHajrW3g";
+type InsightsScreenProps = MainTabScreenProps<"Insights">;
 
 const severityMeta: Record<
   InsightSeverity,
@@ -75,16 +69,12 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
     100
   );
 
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerShown: false });
-  }, [navigation]);
-
   // TODO: Replace insightsMock with insightApi.getRecommendations,
   // getSpendingByCategory and getMonthlyTrend when real API integration is in scope.
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <View style={styles.screen}>
-        <TopAppBar navigation={navigation} />
+        <TopAppBar />
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -158,43 +148,8 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
             </View>
           </View>
         </ScrollView>
-        <InsightsBottomNav navigation={navigation} />
       </View>
     </SafeAreaView>
-  );
-}
-
-function TopAppBar({
-  navigation
-}: {
-  navigation: InsightsScreenProps["navigation"];
-}) {
-  return (
-    <View style={styles.topAppBar}>
-      <Pressable
-        accessibilityLabel="Menu"
-        accessibilityRole="button"
-        onPress={() => navigation.navigate(routes.dashboard)}
-        style={({ pressed }) => [
-          styles.topIconButton,
-          pressed && styles.topIconPressed
-        ]}
-      >
-        <MaterialIcons color={colors.primary} name="menu" size={25} />
-      </Pressable>
-      <Text style={styles.brandTitle}>BudgetWise</Text>
-      <Pressable
-        accessibilityLabel="Profile"
-        accessibilityRole="button"
-        onPress={() => navigation.navigate(routes.profile)}
-        style={({ pressed }) => [
-          styles.avatarButton,
-          pressed && styles.topIconPressed
-        ]}
-      >
-        <Image source={{ uri: profileImageUri }} style={styles.avatarImage} />
-      </Pressable>
-    </View>
   );
 }
 
@@ -218,7 +173,7 @@ function MonthlySummaryCard({
         <View style={styles.summaryTextWrap}>
           <Text style={styles.summaryKicker}>{summary.monthLabel}</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryValue}>
-            {formatInsightCurrency(summary.total_spent)}
+            {formatCurrency(summary.total_spent)}
           </Text>
           <Text style={styles.summaryLabel}>Total spent</Text>
         </View>
@@ -245,12 +200,12 @@ function MonthlySummaryCard({
       <View style={styles.summaryMetricRow}>
         <SummaryMetric
           label="Budget"
-          value={formatInsightCurrency(summary.budget_limit)}
+          value={formatCurrency(summary.budget_limit)}
         />
         <SummaryMetric
           label="Remaining"
           tone="primary"
-          value={formatInsightCurrency(summary.remaining_budget)}
+          value={formatCurrency(summary.remaining_budget)}
         />
         <SummaryMetric
           label="Entries"
@@ -421,7 +376,7 @@ function CategoryInsightCard({ category }: { category: CategoryInsightMock }) {
         {category.name}
       </Text>
       <Text adjustsFontSizeToFit numberOfLines={1} style={styles.categoryAmount}>
-        {formatInsightCurrency(category.amount)}
+        {formatCurrency(category.amount)}
       </Text>
       <Text style={styles.categoryNote}>{category.note}</Text>
     </View>
@@ -444,105 +399,12 @@ function SpendingAlertCard({ alert }: { alert: SpendingAlertMock }) {
   );
 }
 
-function InsightsBottomNav({
-  navigation
-}: {
-  navigation: InsightsScreenProps["navigation"];
-}) {
-  const items: Array<{
-    label: string;
-    icon: keyof typeof MaterialIcons.glyphMap;
-    route: keyof RootStackParamList;
-    active?: boolean;
-  }> = [
-    { label: "Dashboard", icon: "dashboard", route: routes.dashboard },
-    { label: "Add", icon: "add-circle", route: routes.add },
-    { label: "Budget", icon: "account-balance-wallet", route: routes.budget },
-    {
-      label: "Insights",
-      icon: "insights",
-      route: routes.insights,
-      active: true
-    },
-    { label: "Profile", icon: "person", route: routes.profile }
-  ];
-
-  return (
-    <View style={styles.bottomNav}>
-      {items.map((item) => (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: Boolean(item.active) }}
-          key={item.label}
-          onPress={() => navigation.navigate(item.route)}
-          style={({ pressed }) => [
-            styles.navItem,
-            item.active && styles.navItemActive,
-            pressed && styles.navItemPressed
-          ]}
-        >
-          <MaterialIcons
-            color={item.active ? "#f6fff5" : colors.secondary}
-            name={item.icon}
-            size={22}
-          />
-          <Text
-            numberOfLines={1}
-            style={[styles.navLabel, item.active && styles.navLabelActive]}
-          >
-            {item.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.background, flex: 1 },
   screen: { flex: 1 },
-  topAppBar: {
-    alignItems: "center",
-    backgroundColor: colors.background,
-    elevation: 2,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 56,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    shadowColor: colors.text,
-    shadowOffset: { height: 1, width: 0 },
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    zIndex: 2
-  },
-  topIconButton: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  topIconPressed: { backgroundColor: colors.surfaceLow, opacity: 0.78 },
-  brandTitle: {
-    color: colors.primary,
-    fontFamily: fonts.headline,
-    fontSize: 24,
-    fontWeight: "700",
-    lineHeight: 32
-  },
-  avatarButton: {
-    borderColor: colors.border,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 40,
-    overflow: "hidden",
-    width: 40
-  },
-  avatarImage: { height: "100%", width: "100%" },
   scrollContent: {
     alignItems: "center",
-    paddingBottom: 124,
+    paddingBottom: spacing.xl,
     paddingHorizontal: spacing.md,
     paddingTop: 20
   },
@@ -971,53 +833,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     marginTop: 2
-  },
-  bottomNav: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderWidth: 1,
-    bottom: 0,
-    elevation: 8,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    left: 0,
-    paddingBottom: Platform.OS === "ios" ? 18 : 12,
-    paddingHorizontal: 4,
-    paddingTop: 10,
-    position: "absolute",
-    right: 0,
-    shadowColor: colors.text,
-    shadowOffset: { height: -2, width: 0 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10
-  },
-  navItem: {
-    alignItems: "center",
-    borderRadius: 12,
-    flex: 1,
-    gap: 3,
-    justifyContent: "center",
-    maxWidth: 62,
-    minHeight: 52,
-    paddingHorizontal: 3,
-    paddingVertical: 5
-  },
-  navItemActive: {
-    backgroundColor: colors.primaryContainer,
-    borderRadius: 999,
-    maxWidth: 64,
-    transform: [{ translateY: -8 }]
-  },
-  navItemPressed: { opacity: 0.72, transform: [{ scale: 0.96 }] },
-  navLabel: {
-    color: colors.secondary,
-    fontFamily: fonts.label,
-    fontSize: 9,
-    fontWeight: "500",
-    lineHeight: 12
-  },
-  navLabelActive: { color: "#f6fff5", fontWeight: "700" }
+  }
 });
