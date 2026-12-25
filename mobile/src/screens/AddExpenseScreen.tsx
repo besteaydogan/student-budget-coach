@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TopAppBar } from "../components/TopAppBar";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
+import type { ExpenseCategory } from "../types/api";
 import type { RootStackParamList } from "../types/navigation";
 import { getLocalDate } from "../utils/date";
 import { parseAmount } from "../utils/money";
@@ -25,9 +26,9 @@ type AddExpenseScreenProps = NativeStackScreenProps<
   "AddExpense"
 >;
 
-type ExpenseCategory = {
+type ExpenseCategoryOption = {
   label: string;
-  value: string;
+  value: ExpenseCategory;
   icon: keyof typeof MaterialIcons.glyphMap;
 };
 
@@ -37,7 +38,7 @@ type ExpenseFormErrors = {
   date?: string;
 };
 
-const expenseCategories: ExpenseCategory[] = [
+const expenseCategories: ExpenseCategoryOption[] = [
   { label: "Food", value: "food", icon: "restaurant" },
   { label: "Transport", value: "transport", icon: "commute" },
   { label: "Social", value: "social", icon: "celebration" },
@@ -279,7 +280,7 @@ function CategoryChip({
   selected,
   width
 }: {
-  category: ExpenseCategory;
+  category: ExpenseCategoryOption;
   onPress: () => void;
   selected: boolean;
   width: number;
