@@ -1,6 +1,6 @@
-# Veritabani Tablo Taslagi
+# Veritabani Semasi
 
-Bu dokuman Student Budget Coach MVP icin Supabase Postgres uzerinde tutulacak ana uygulama tablolarini taslak olarak tanimlar. Detayli SQL migration dosyasi degildir; endpointler ve MVP ekranlariyla uyumlu veri modelini netlestirmek icindir.
+Bu dokuman Student Budget Coach MVP'nin Supabase Postgres tablolarini aciklar. Semanin kendisi `supabase/migrations/` altindaki SQL dosyalaridir; ikisi ayrisirsa migration gecerlidir.
 
 ## Kisa Mimari Not
 
@@ -19,7 +19,7 @@ Para alanlari icin `numeric(12,2)` veya benzeri decimal yaklasimi onerilir. Tari
 | `expenses` | Kullanici gider kayitlarini tutar. |
 | `incomes` | Kullanici gelir kayitlarini tutar. |
 | `budgets` | Kullanici aylik butce hedeflerini tutar. |
-| `insights` | Opsiyonel insight snapshot/cache kayitlarini tutar. |
+| `insights` | MVP'de olusturulmaz; asagidaki tanim ileride gerekirse diye durur. |
 
 ## Tablo Detaylari
 
@@ -29,7 +29,7 @@ Para alanlari icin `numeric(12,2)` veya benzeri decimal yaklasimi onerilir. Tari
 - **Temel kolonlar:**
   - `id`: `uuid`, primary key, Supabase Auth user id ile ayni deger.
   - `email`: `text`, opsiyonel profil goruntuleme ve destek amacli.
-  - `full_name`: `text`.
+  - `full_name`: `text`, zorunlu. Kayit sirasinda gonderilen addan, yoksa e-postanin ilk bolumunden alinir.
   - `school_name`: `text`, opsiyonel.
   - `currency`: `text`, varsayilan `TRY`.
   - `created_at`: `timestamptz`.
@@ -38,7 +38,8 @@ Para alanlari icin `numeric(12,2)` veya benzeri decimal yaklasimi onerilir. Tari
   - Primary key: `id`.
   - `id`, Supabase `auth.users.id` ile eslesen UUID olarak dusunulur.
 - **Onemli validasyon notlari:**
-  - `currency` MVP'de desteklenen sabit degerlerden biri olmalidir.
+  - `currency` MVP'de yalnizca `TRY` olabilir.
+  - Profil, `auth.users` tablosuna kayit eklenince trigger ile otomatik olusur.
   - `full_name` bos string olmamalidir.
   - Kullanici sadece kendi profil kaydini okuyup guncelleyebilmelidir.
 
@@ -70,19 +71,20 @@ Para alanlari icin `numeric(12,2)` veya benzeri decimal yaklasimi onerilir. Tari
 - **Temel kolonlar:**
   - `id`: `uuid`, primary key.
   - `user_id`: `uuid`, zorunlu.
-  - `category_id`: `uuid`, zorunlu veya MVP baslangicinda opsiyonel.
+  - `category_id`: `uuid`, zorunlu.
+  - `category_type`: `text`, sabit deger. Kaydin yanlis turde bir kategoriye baglanmasini engeller.
   - `amount`: `numeric(12,2)`, zorunlu.
-  - `occurred_at`: `date`, giderin gerceklestigi tarih.
+  - `expense_date`: `date`, giderin gerceklestigi tarih.
   - `note`: `text`, opsiyonel.
   - `created_at`: `timestamptz`.
   - `updated_at`: `timestamptz`.
 - **Primary key / foreign key notu:**
   - Primary key: `id`.
   - Foreign key: `user_id -> users.id`.
-  - Foreign key: `category_id -> categories.id`.
+  - Foreign key: `(category_id, category_type) -> categories (id, type)`.
 - **Onemli validasyon notlari:**
   - `amount` pozitif decimal deger olmalidir.
-  - `occurred_at` ISO 8601 tarih olarak API'den alinip `date` tipinde saklanmalidir.
+  - `expense_date` ISO 8601 tarih olarak API'den alinip `date` tipinde saklanmalidir.
   - Kullanici sadece kendi gider kayitlarini okuyup yazabilmelidir.
   - Secilen kategori `type = expense` olmalidir.
 
@@ -92,19 +94,20 @@ Para alanlari icin `numeric(12,2)` veya benzeri decimal yaklasimi onerilir. Tari
 - **Temel kolonlar:**
   - `id`: `uuid`, primary key.
   - `user_id`: `uuid`, zorunlu.
-  - `category_id`: `uuid`, zorunlu veya MVP baslangicinda opsiyonel.
+  - `category_id`: `uuid`, zorunlu.
+  - `category_type`: `text`, sabit deger. Kaydin yanlis turde bir kategoriye baglanmasini engeller.
   - `amount`: `numeric(12,2)`, zorunlu.
-  - `received_at`: `date`, gelirin alindigi tarih.
+  - `income_date`: `date`, gelirin alindigi tarih.
   - `note`: `text`, opsiyonel.
   - `created_at`: `timestamptz`.
   - `updated_at`: `timestamptz`.
 - **Primary key / foreign key notu:**
   - Primary key: `id`.
   - Foreign key: `user_id -> users.id`.
-  - Foreign key: `category_id -> categories.id`.
+  - Foreign key: `(category_id, category_type) -> categories (id, type)`.
 - **Onemli validasyon notlari:**
   - `amount` pozitif decimal deger olmalidir.
-  - `received_at` ISO 8601 tarih olarak API'den alinip `date` tipinde saklanmalidir.
+  - `income_date` ISO 8601 tarih olarak API'den alinip `date` tipinde saklanmalidir.
   - Kullanici sadece kendi gelir kayitlarini okuyup yazabilmelidir.
   - Secilen kategori `type = income` olmalidir.
 
@@ -121,7 +124,7 @@ Para alanlari icin `numeric(12,2)` veya benzeri decimal yaklasimi onerilir. Tari
 - **Primary key / foreign key notu:**
   - Primary key: `id`.
   - Foreign key: `user_id -> users.id`.
-  - `user_id` + `period_month` icin unique constraint onerilir.
+  - `user_id` + `period_month` unique.
 - **Onemli validasyon notlari:**
   - `target_amount` `0` veya pozitif decimal deger olmalidir.
   - Her kullanici icin ayni ayda tek butce hedefi olmalidir.
@@ -175,24 +178,32 @@ categories.id
 - `expenses`, `incomes`, `budgets` ve `insights` tablolarinda `user_id = auth.uid()` kosulu temel alinmalidir.
 - `categories` icin sistem kategorileri okunabilir olmalidir; kullanici ozel kategorileri sadece sahibi tarafindan olusturulup guncellenebilmelidir.
 - FastAPI istekleri Supabase JWT dogrulamasi ile authenticated `user_id` baglaminda calismalidir.
+- `anon` rolunun hicbir tabloya erisimi yoktur.
+- FastAPI tablo sahibi olarak baglanir ama her istekte `authenticated` rolune gecer, boylece RLS uygulanir. Backend sorgulari yine de `user_id` ile filtrelenmelidir.
 - Service role key sadece backend ortaminda tutulmali, mobile uygulamaya verilmemelidir.
 
-## Indeks Onerileri
+## Indeksler
 
-- `expenses.user_id`
-- `expenses.category_id`
-- `expenses.occurred_at`
-- `incomes.user_id`
-- `incomes.category_id`
-- `incomes.received_at`
-- `budgets.user_id`
-- `budgets.period_month`
-- `insights.user_id`
-- `insights.period_month`
+- `expenses (user_id, expense_date desc)`
+- `expenses (category_id)`
+- `incomes (user_id, income_date desc)`
+- `incomes (category_id)`
+- `budgets (user_id, period_month)`: unique kisitindan gelir.
 
 ## MVP Kapsam Notu
 
-- Bu belge migration degil tablo taslagidir.
 - Ilk MVP'de `insights` tablosu zorunlu degildir; spending insight, kategori ozeti ve aylik trend endpointleri dinamik sorgularla hesaplanabilir.
 - Banka entegrasyonu, coklu para birimi, abonelik takibi ve gelismis AI onerileri MVP disindadir.
 - Finansal kayitlar mobile tarafindan dogrudan Supabase tablolarina yazilmayacak, FastAPI API layer uzerinden yonetilecektir.
+
+## Migration Calistirma
+
+Supabase projesi acildiktan sonra repo kokunde:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <proje-ref>
+npx supabase db push
+```
+
+Var olan bir migration dosyasi `main`'e girdikten sonra degistirilmez, yeni dosya eklenir. Kategori veya gelir kaynagi eklenirken `backend/app/schemas/common.py` ile ayni anda yeni bir migration yazilir.
