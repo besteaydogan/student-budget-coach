@@ -1,6 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import type { MainTabParamList, RootStackParamList } from "../types/navigation";
@@ -16,16 +17,16 @@ export function TopAppBar() {
   return (
     <View style={styles.bar}>
       <Pressable
-        accessibilityLabel="Menu"
+        accessibilityLabel={strings.topBar.home}
         accessibilityRole="button"
         onPress={() => openTab(routes.dashboard)}
         style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
       >
         <MaterialIcons color={colors.primary} name="menu" size={25} />
       </Pressable>
-      <Text style={styles.brandTitle}>BudgetWise</Text>
+      <Text style={styles.brandTitle}>{strings.brand}</Text>
       <Pressable
-        accessibilityLabel="Profile"
+        accessibilityLabel={strings.topBar.profile}
         accessibilityRole="button"
         onPress={() => openTab(routes.profile)}
         style={({ pressed }) => [

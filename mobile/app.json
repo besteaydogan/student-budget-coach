@@ -11,18 +11,31 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.studentbudgetcoach.app"
     },
     "android": {
+      "package": "com.studentbudgetcoach.app",
       "adaptiveIcon": {
-        "backgroundColor": "#f8f9ff"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#006a3f"
       }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "lang": "tr"
     },
     "plugins": [
-      "expo-font"
-    ]
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#f8f9ff"
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }

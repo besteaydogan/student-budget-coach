@@ -1,11 +1,12 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 
 type MaterialIconName = keyof typeof MaterialIcons.glyphMap;
 
-export function LoadingState({ label = "Loading..." }: { label?: string }) {
+export function LoadingState({ label = strings.common.loading }: { label?: string }) {
   return (
     <View accessibilityLiveRegion="polite" style={styles.container}>
       <ActivityIndicator color={colors.primary} size="large" />
@@ -23,11 +24,11 @@ export function ErrorState({
 }) {
   return (
     <MessageState
-      action={{ label: "Try again", onPress: onRetry }}
+      action={{ label: strings.common.tryAgain, onPress: onRetry }}
       icon={<MaterialIcons color={colors.danger} name="error-outline" size={40} />}
       message={message}
       role="alert"
-      title="Something went wrong"
+      title={strings.common.somethingWentWrong}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 
 type SocialButtonProps = {
@@ -26,7 +27,7 @@ export function SocialButton({
       <View style={styles.googleMark} accessibilityElementsHidden>
         <Text style={[styles.googleLetter, styles.googleBlue]}>G</Text>
       </View>
-      <Text style={styles.text}>{loading ? "Connecting..." : label}</Text>
+      <Text style={styles.text}>{loading ? strings.common.pleaseWait : label}</Text>
     </Pressable>
   );
 }

@@ -1,6 +1,7 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { BottomTabBar } from "../components/BottomTabBar";
-import { colors, spacing } from "../constants/theme";
+import { strings } from "../constants/strings";
+import { colors } from "../constants/theme";
 import {
   AddScreen,
   BudgetScreen,
@@ -22,19 +23,35 @@ export function MainTabs() {
       }}
       tabBar={(props) => <BottomTabBar {...props} />}
     >
-      <Tab.Screen component={DashboardScreen} name={routes.dashboard} />
-      <Tab.Screen component={AddScreen} name={routes.add} />
-      <Tab.Screen component={BudgetScreen} name={routes.budget} />
-      <Tab.Screen component={InsightsScreen} name={routes.insights} />
+      <Tab.Screen
+        component={DashboardScreen}
+        name={routes.dashboard}
+        options={{ title: strings.tabs.dashboard }}
+      />
+      <Tab.Screen
+        component={AddScreen}
+        name={routes.add}
+        options={{ title: strings.tabs.add }}
+      />
+      <Tab.Screen
+        component={BudgetScreen}
+        name={routes.budget}
+        options={{ title: strings.tabs.budget }}
+      />
+      <Tab.Screen
+        component={InsightsScreen}
+        name={routes.insights}
+        options={{ title: strings.tabs.insights }}
+      />
       <Tab.Screen
         component={ProfileScreen}
         name={routes.profile}
         options={{
-          headerRightContainerStyle: { paddingRight: spacing.md },
           headerShadowVisible: false,
           headerShown: true,
           headerTintColor: "#102019",
-          headerTitleStyle: { fontWeight: "700" }
+          headerTitleStyle: { fontWeight: "700" },
+          title: strings.tabs.profile
         }}
       />
     </Tab.Navigator>

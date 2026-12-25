@@ -15,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppNavigator } from "./src/navigation/AppNavigator";
+import { AuthSessionProvider } from "./src/hooks/useAuthSession";
 import { colors } from "./src/constants/theme";
 import { queryClient } from "./src/services/queryClient";
 
@@ -36,7 +37,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <AppNavigator />
+        <AuthSessionProvider>
+          <AppNavigator />
+        </AuthSessionProvider>
       </QueryClientProvider>
       <StatusBar style="dark" />
     </SafeAreaProvider>

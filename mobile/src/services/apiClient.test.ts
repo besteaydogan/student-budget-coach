@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiClient } from "./apiClient";
+import {
+  ApiError,
+  apiClient,
+  setAuthToken,
+  setUnauthorizedHandler
+} from "./apiClient";
 
 function mockResponse(status: number, body: unknown) {
   const text = typeof body === "string" ? body : JSON.stringify(body);
@@ -21,6 +26,8 @@ async function getError(): Promise<ApiError> {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  setAuthToken(null);
+  setUnauthorizedHandler(null);
 });
 
 describe("apiClient", () => {
@@ -29,7 +36,7 @@ describe("apiClient", () => {
     await expect(apiClient.get("/expenses")).resolves.toEqual({ items: [] });
   });
 
-  it("turns FastAPI's 422 list into one readable message", async () => {
+  it("names the fields FastAPI refused", async () => {
     mockResponse(422, {
       detail: [
         { loc: ["body", "amount"], msg: "Input should be greater than 0", type: "greater_than" },
@@ -40,13 +47,16 @@ describe("apiClient", () => {
     const error = await getError();
     expect(error.status).toBe(422);
     expect(error.message).toBe(
-      "Amount: Input should be greater than 0\nExpense date: Field required"
+      "Şu alanları kontrol et: Tutar, Tarih."
     );
   });
 
-  it("keeps a plain detail message", async () => {
+  it("translates a missing record and keeps the original answer", async () => {
     mockResponse(404, { detail: "Expense not found" });
-    expect((await getError()).message).toBe("Expense not found");
+
+    const error = await getError();
+    expect(error.message).toBe("Kayıt bulunamadı. Silinmiş olabilir.");
+    expect(error.body).toEqual({ detail: "Expense not found" });
   });
 
   it("explains a server error that is not JSON", async () => {
@@ -54,7 +64,7 @@ describe("apiClient", () => {
 
     const error = await getError();
     expect(error.status).toBe(502);
-    expect(error.message).toContain("server");
+    expect(error.message).toContain("Sunucu");
   });
 
   it("explains a lost connection", async () => {
@@ -62,7 +72,7 @@ describe("apiClient", () => {
 
     const error = await getError();
     expect(error.status).toBe(0);
-    expect(error.message).toContain("internet connection");
+    expect(error.message).toContain("İnternet bağlantını");
   });
 
   it("gives up when the server does not answer in time", async () => {
@@ -82,6 +92,21 @@ describe("apiClient", () => {
 
     const error = await pending;
     expect(error.status).toBe(0);
-    expect(error.message).toContain("too long");
+    expect(error.message).toContain("çok geç");
+  });
+
+  it("reports a refused token, but not one replaced in the meantime", async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    setAuthToken("current");
+    mockResponse(401, { detail: "Not authenticated" });
+
+    await getError();
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    const pending = getError();
+    setAuthToken("refreshed");
+    await pending;
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

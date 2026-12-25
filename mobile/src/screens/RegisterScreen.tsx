@@ -14,10 +14,10 @@ import { AuthCard } from "../components/AuthCard";
 import { AuthTextInput } from "../components/AuthTextInput";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
-import { SocialButton } from "../components/SocialButton";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
-import { loginWithGoogle, registerWithEmail } from "../services/authService";
+import { getAuthErrorMessage, registerWithEmail } from "../services/authService";
 import type { RootStackParamList } from "../types/navigation";
 
 type RegisterScreenProps = NativeStackScreenProps<
@@ -32,55 +32,50 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [notice, setNotice] = useState("");
 
   async function handleSubmit() {
     const nextEmail = email.trim();
     const nextFullName = fullName.trim();
 
+    if (!nextFullName) {
+      setError(strings.register.fullNameRequired);
+      return;
+    }
+
     if (!nextEmail) {
-      setError("Email is required.");
+      setError(strings.login.emailRequired);
       return;
     }
 
     if (!password) {
-      setError("Password is required.");
+      setError(strings.login.passwordRequired);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(strings.register.passwordMismatch);
       return;
     }
 
     setError("");
+    setNotice("");
     setIsLoading(true);
 
     try {
-      await registerWithEmail({
+      const { needsEmailConfirmation } = await registerWithEmail({
         email: nextEmail,
         fullName: nextFullName,
         password
       });
-      navigation.replace(routes.main);
-    } catch {
-      setError("Account could not be created. Please try again.");
+
+      if (needsEmailConfirmation) {
+        setNotice(strings.register.checkEmail);
+      }
+    } catch (reason) {
+      setError(getAuthErrorMessage(reason));
     } finally {
       setIsLoading(false);
-    }
-  }
-
-  async function handleGoogleSubmit() {
-    setError("");
-    setIsGoogleLoading(true);
-
-    try {
-      await loginWithGoogle();
-      navigation.replace(routes.main);
-    } catch {
-      setError("Google login failed. Please try again.");
-    } finally {
-      setIsGoogleLoading(false);
     }
   }
 
@@ -99,76 +94,65 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
               <MaterialIcons color={colors.primary} name="school" size={30} />
             </View>
             <View style={styles.header}>
-              <Text style={styles.eyebrow}>Student Budget Coach</Text>
-              <Text style={styles.title}>Create your account</Text>
+              <Text style={styles.eyebrow}>{strings.appName}</Text>
+              <Text style={styles.title}>{strings.register.title}</Text>
               <Text style={styles.subtitle}>
-                Start with a simple student budget setup.
+                {strings.register.subtitle}
               </Text>
             </View>
 
             <View style={styles.form}>
               <AuthTextInput
                 autoComplete="name"
-                label="Full name"
+                label={strings.register.fullNameLabel}
                 onChangeText={setFullName}
-                placeholder="Alex Student"
+                placeholder={strings.register.fullNamePlaceholder}
                 value={fullName}
               />
               <AuthTextInput
                 autoCapitalize="none"
                 autoComplete="email"
                 keyboardType="email-address"
-                label="Email"
+                label={strings.login.emailLabel}
                 onChangeText={setEmail}
-                placeholder="you@university.edu"
+                placeholder={strings.login.emailPlaceholder}
                 value={email}
               />
               <AuthTextInput
                 autoComplete="new-password"
-                label="Password"
+                label={strings.login.passwordLabel}
                 onChangeText={setPassword}
-                placeholder="Create a password"
+                placeholder={strings.register.passwordPlaceholder}
                 secureTextEntry
                 value={password}
               />
               <AuthTextInput
                 autoComplete="new-password"
-                label="Confirm password"
+                label={strings.register.confirmLabel}
                 onChangeText={setConfirmPassword}
-                placeholder="Repeat your password"
+                placeholder={strings.register.confirmPlaceholder}
                 secureTextEntry
                 value={confirmPassword}
               />
 
+              {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
               <PrimaryButton
-                label="Create account"
+                label={strings.register.create}
                 loading={isLoading}
-                loadingLabel="Creating account..."
+                loadingLabel={strings.register.creating}
                 onPress={handleSubmit}
               />
             </View>
 
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            <SocialButton
-              label="Google"
-              loading={isGoogleLoading}
-              onPress={handleGoogleSubmit}
-            />
-
             <View style={styles.footer}>
-              <Text style={styles.footerText}>Already have an account?</Text>
+              <Text style={styles.footerText}>{strings.register.haveAccount}</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => navigation.navigate(routes.login)}
               >
-                <Text style={styles.linkText}>Login</Text>
+                <Text style={styles.linkText}>{strings.register.signIn}</Text>
               </Pressable>
             </View>
           </AuthCard>
@@ -236,21 +220,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     padding: spacing.sm
   },
-  dividerRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    marginTop: spacing.lg
-  },
-  dividerLine: {
-    backgroundColor: colors.border,
-    flex: 1,
-    height: 1
-  },
-  dividerText: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12
+  noticeText: {
+    backgroundColor: colors.primaryMuted,
+    borderRadius: 8,
+    color: colors.primary,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    padding: spacing.sm
   },
   footer: {
     alignItems: "center",

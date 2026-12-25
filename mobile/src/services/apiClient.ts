@@ -1,4 +1,5 @@
 import { env } from "../constants/env";
+import { strings } from "../constants/strings";
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -19,13 +20,8 @@ type ApiRequestConfig = ApiRequestOptions & {
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
-type ApiErrorBody = {
-  detail?: unknown;
-  message?: unknown;
-  [key: string]: unknown;
-};
-
 let authToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 /** `status` is 0 when no answer arrived (no connection or timeout). */
 export class ApiError extends Error {
@@ -52,6 +48,11 @@ export function clearAuthToken(): void {
   authToken = null;
 }
 
+/** Called when the API refuses the current session's token. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 function buildUrl(path: string, query?: ApiQueryParams): string {
   const baseUrl = getApiBaseUrl().replace(/\/+$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -68,59 +69,35 @@ function buildUrl(path: string, query?: ApiQueryParams): string {
   return queryString ? `${url}?${queryString}` : url;
 }
 
-/** "body.expense_date" style locations become "Expense date". */
-function getFieldLabel(location: unknown): string {
-  const path: unknown[] = Array.isArray(location) ? location : [];
-  const field = path[path.length - 1];
+/** Names the refused fields, from locations like ["body", "expense_date"]. */
+function getValidationMessage(body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  const names = (Array.isArray(detail) ? detail : []).map((item) => {
+    const location = (item as { loc?: unknown } | null)?.loc;
+    const field = Array.isArray(location) ? location[location.length - 1] : null;
+    return strings.apiFields[String(field)];
+  });
+  const fields = [...new Set(names.filter(Boolean))].join(", ");
 
-  if (typeof field !== "string" || path.length < 2) {
-    return "";
-  }
-
-  const words = field.replace(/_/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return fields
+    ? strings.apiErrors.checkFields(fields)
+    : strings.apiErrors.invalid;
 }
 
-function getValidationMessage(detail: unknown[]): string {
-  return detail
-    .map((item) => {
-      const { loc, msg } = (item ?? {}) as { loc?: unknown; msg?: unknown };
-
-      if (typeof msg !== "string") {
-        return "";
-      }
-
-      const label = getFieldLabel(loc);
-      return label ? `${label}: ${msg}` : msg;
-    })
-    .filter(Boolean)
-    .join("\n");
-}
-
+/** The API answers in English, so the status picks a Turkish message. */
 function getErrorMessage(status: number, body: unknown): string {
-  if (body && typeof body === "object") {
-    const { detail, message } = body as ApiErrorBody;
-
-    if (typeof detail === "string") {
-      return detail;
-    }
-
-    if (Array.isArray(detail)) {
-      const validationMessage = getValidationMessage(detail);
-
-      if (validationMessage) {
-        return validationMessage;
-      }
-    }
-
-    if (typeof message === "string") {
-      return message;
-    }
+  switch (status) {
+    case 401:
+      return strings.apiErrors.unauthorized;
+    case 404:
+      return strings.apiErrors.notFound;
+    case 422:
+      return getValidationMessage(body);
+    default:
+      return status >= 500
+        ? strings.apiErrors.server
+        : strings.apiErrors.failed(status);
   }
-
-  return status >= 500
-    ? "The server could not complete the request. Please try again later."
-    : `The request failed (${status}). Please try again.`;
 }
 
 function parseJson(response: Response, text: string): unknown {
@@ -137,7 +114,7 @@ function parseJson(response: Response, text: string): unknown {
     }
 
     throw new ApiError(
-      "The server sent an unexpected response. Please try again.",
+      strings.apiErrors.unexpected,
       response.status,
       text
     );
@@ -158,8 +135,8 @@ async function fetchWithTimeout(
   } catch {
     throw new ApiError(
       controller.signal.aborted
-        ? "The server took too long to respond. Please try again."
-        : "Could not reach the server. Check your internet connection and try again.",
+        ? strings.apiErrors.timeout
+        : strings.apiErrors.offline,
       0
     );
   } finally {
@@ -191,6 +168,12 @@ export async function apiRequest<TResponse>(
     headers: requestHeaders,
     body: body === undefined ? undefined : JSON.stringify(body)
   });
+
+  // A token refreshed while the request was on its way is not refused itself.
+  if (response.status === 401 && resolvedToken && resolvedToken === authToken) {
+    unauthorizedHandler?.();
+  }
+
   const responseBody = parseJson(response, text);
 
   if (!response.ok) {
