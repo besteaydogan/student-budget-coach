@@ -70,10 +70,3 @@ export const budgetMock: BudgetSummaryMock = {
     }
   ]
 };
-
-export function formatBudgetCurrency(value: number) {
-  return `₺${Math.max(0, value).toLocaleString("tr-TR", {
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0
-  })}`;
-}

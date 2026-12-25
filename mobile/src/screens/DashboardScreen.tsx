@@ -13,11 +13,11 @@ import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import {
   dashboardMock,
-  formatCurrency,
   type DashboardCategorySpending,
   type DashboardTransaction
 } from "../services/dashboardMock";
 import type { MainTabScreenProps } from "../types/navigation";
+import { formatCurrency } from "../utils/money";
 
 type DashboardScreenProps = MainTabScreenProps<"Dashboard">;
 

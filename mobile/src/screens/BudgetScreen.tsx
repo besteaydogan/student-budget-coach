@@ -17,16 +17,12 @@ import { colors, fonts, spacing } from "../constants/theme";
 import { routes } from "../navigation/routes";
 import {
   budgetMock,
-  formatBudgetCurrency,
   type CategoryBudgetMock
 } from "../services/budgetMock";
 import type { MainTabScreenProps } from "../types/navigation";
+import { formatCurrency, parseAmount, toAmountInput } from "../utils/money";
 
 type BudgetScreenProps = MainTabScreenProps<"Budget">;
-
-function parseBudgetAmount(value: string) {
-  return Number(value.trim().replace(/\s/g, "").replace(",", "."));
-}
 
 export function BudgetScreen({ navigation }: BudgetScreenProps) {
   const { width } = useWindowDimensions();
@@ -53,7 +49,7 @@ export function BudgetScreen({ navigation }: BudgetScreenProps) {
 
   async function handleSubmit() {
     const normalizedAmount = budgetAmount.trim();
-    const numericAmount = parseBudgetAmount(normalizedAmount);
+    const numericAmount = parseAmount(normalizedAmount);
 
     setSuccessMessage("");
 
@@ -62,7 +58,7 @@ export function BudgetScreen({ navigation }: BudgetScreenProps) {
       return;
     }
 
-    if (!Number.isFinite(numericAmount)) {
+    if (numericAmount === null) {
       setErrorMessage("Budget amount must be numeric.");
       return;
     }
@@ -77,7 +73,7 @@ export function BudgetScreen({ navigation }: BudgetScreenProps) {
 
     // TODO: Call budgetApi.upsertBudget when real API integration is in scope.
     setMonthlyBudget(numericAmount);
-    setBudgetAmount(String(numericAmount));
+    setBudgetAmount(toAmountInput(numericAmount));
     setIsSubmitting(false);
     setSuccessMessage("Your monthly budget was updated.");
   }
@@ -167,7 +163,7 @@ function BudgetSummaryCard({
           <Text style={styles.summaryKicker}>Monthly budget</Text>
           <View style={styles.summaryAmountRow}>
             <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryAmount}>
-              {formatBudgetCurrency(monthlyBudget)}
+              {formatCurrency(monthlyBudget)}
             </Text>
             <Text style={styles.perMonth}>/ month</Text>
           </View>
@@ -189,12 +185,12 @@ function BudgetSummaryCard({
       <View style={[styles.metricRow, isCompact && styles.metricRowCompact]}>
         <SummaryMetric
           label="Spent"
-          value={formatBudgetCurrency(budgetMock.total_spent)}
+          value={formatCurrency(budgetMock.total_spent)}
         />
         <SummaryMetric
           label="Remaining"
           tone={isOverBudget ? "danger" : "primary"}
-          value={formatBudgetCurrency(remainingBudget)}
+          value={formatCurrency(remainingBudget)}
         />
       </View>
 
@@ -349,8 +345,8 @@ function CategoryBudgetCard({ category }: { category: CategoryBudgetMock }) {
           </Text>
         </View>
         <Text adjustsFontSizeToFit numberOfLines={1} style={styles.categoryAmount}>
-          {formatBudgetCurrency(category.spent)} of{" "}
-          {formatBudgetCurrency(category.budget)}
+          {formatCurrency(category.spent)} of{" "}
+          {formatCurrency(category.budget)}
         </Text>
         <View style={styles.categoryTrack}>
           <View
