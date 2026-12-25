@@ -10,10 +10,13 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold
 } from "@expo-google-fonts/manrope";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { colors } from "./src/constants/theme";
+import { queryClient } from "./src/services/queryClient";
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -31,9 +34,11 @@ export default function App() {
   }
 
   return (
-    <>
-      <AppNavigator />
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AppNavigator />
+      </QueryClientProvider>
       <StatusBar style="dark" />
-    </>
+    </SafeAreaProvider>
   );
 }

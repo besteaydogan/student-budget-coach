@@ -127,13 +127,3 @@ export const dashboardMock: DashboardSummaryMock = {
     }
   ]
 };
-
-export function formatCurrency(value: number) {
-  const sign = value < 0 ? "-" : "";
-  const absoluteValue = Math.abs(value);
-
-  return `${sign}₺${absoluteValue.toLocaleString("tr-TR", {
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0
-  })}`;
-}

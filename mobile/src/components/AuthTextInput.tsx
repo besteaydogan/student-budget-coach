@@ -6,12 +6,14 @@ import { colors, fonts, spacing } from "../constants/theme";
 type AuthTextInputProps = TextInputProps & {
   label: string;
   labelAction?: ReactNode;
+  trailing?: ReactNode;
 };
 
 export function AuthTextInput({
   label,
   labelAction,
   style,
+  trailing,
   ...props
 }: AuthTextInputProps) {
   return (
@@ -20,11 +22,15 @@ export function AuthTextInput({
         <Text style={styles.label}>{label}</Text>
         {labelAction}
       </View>
-      <TextInput
-        placeholderTextColor="#7c8d84"
-        style={[styles.input, style]}
-        {...props}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor="#7c8d84"
+          style={[styles.input, trailing ? styles.inputWithTrailing : null, style]}
+          {...props}
+        />
+        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+      </View>
     </View>
   );
 }
@@ -58,5 +64,15 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: spacing.md,
     paddingVertical: 12
+  },
+  inputWithTrailing: {
+    paddingRight: 48
+  },
+  trailing: {
+    bottom: 0,
+    justifyContent: "center",
+    position: "absolute",
+    right: 12,
+    top: 0
   }
 });

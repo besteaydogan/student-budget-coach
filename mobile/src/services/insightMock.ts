@@ -173,11 +173,3 @@ export const insightsMock: InsightsMock = {
     ]
   }
 };
-
-export function formatInsightCurrency(amount: number) {
-  return new Intl.NumberFormat("tr-TR", {
-    currency: "TRY",
-    maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    style: "currency"
-  }).format(amount);
-}
