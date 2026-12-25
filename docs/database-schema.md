@@ -179,7 +179,7 @@ categories.id
 - `categories` icin sistem kategorileri okunabilir olmalidir; kullanici ozel kategorileri sadece sahibi tarafindan olusturulup guncellenebilmelidir.
 - FastAPI istekleri Supabase JWT dogrulamasi ile authenticated `user_id` baglaminda calismalidir.
 - `anon` rolunun hicbir tabloya erisimi yoktur.
-- FastAPI veritabanina tablo sahibi olarak baglanirsa RLS uygulanmaz. Bu yuzden backend sorgularinin hepsi `user_id` ile filtrelenmelidir.
+- FastAPI tablo sahibi olarak baglanir ama her istekte `authenticated` rolune gecer, boylece RLS uygulanir. Backend sorgulari yine de `user_id` ile filtrelenmelidir.
 - Service role key sadece backend ortaminda tutulmali, mobile uygulamaya verilmemelidir.
 
 ## Indeksler
