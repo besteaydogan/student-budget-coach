@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { getBudget } from "../services/budgetApi";
 import { getDashboardSummary } from "../services/dashboardApi";
 import { getSpendingByCategory } from "../services/insightApi";
 import { getProfile } from "../services/profileApi";
@@ -9,6 +10,13 @@ export function useDashboardSummary(month: YearMonthString) {
   return useQuery({
     queryFn: () => getDashboardSummary({ month }),
     queryKey: queryKeys.dashboard(month)
+  });
+}
+
+export function useBudget(month: YearMonthString) {
+  return useQuery({
+    queryFn: () => getBudget({ month }),
+    queryKey: queryKeys.budget(month)
   });
 }
 
