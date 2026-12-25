@@ -547,7 +547,7 @@ FastAPI API -> Supabase Postgres
 
 - **Notlar / validasyonlar:**
   - `total_amount` ve `percent_of_total` decimal/number olarak doner.
-  - Kategori listesi en yuksek harcamadan en dusuk harcamaya siralanabilir.
+  - Kategori listesi en yuksek harcamadan en dusuge siralanir. Harcama olmayan kategoriler listede yer almaz.
   - Veri yoksa `categories` bos liste doner.
 
 ### Aylik Gelir/Gider Trendi
@@ -584,7 +584,7 @@ FastAPI API -> Supabase Postgres
 - **Notlar / validasyonlar:**
   - `months` pozitif integer olmalidir.
   - Para alanlari decimal/number olarak doner.
-  - Eksik aylarda `0` toplamlarla response uretilebilir.
+  - Icinde bulunulan ay dahil son `months` ay, eskiden yeniye siralanir. Kayit olmayan aylar `0` doner.
 
 ### Basit Spending Insight Ciktilari
 
@@ -605,23 +605,27 @@ FastAPI API -> Supabase Postgres
       "type": "top_category",
       "severity": "info",
       "title": "Highest spending category",
-      "message": "Food is your highest spending category this month.",
+      "message": "Food is 31% of your spending this month.",
       "category": "food",
       "amount": 980.5
     },
     {
       "type": "budget_warning",
       "severity": "warning",
-      "title": "Budget usage is increasing",
+      "title": "Budget is running low",
       "message": "You have used 75% of your monthly budget.",
       "category": null,
-      "amount": null
+      "amount": 1875.0
     }
   ]
 }
 ```
 
 - **Notlar / validasyonlar:**
-  - MVP'de insight'lar AI tabanli olmak zorunda degildir; basit kural bazli uretilebilir.
+  - Insight'lar kural bazlidir (`backend/app/services/insight_rules.py`):
+    - `budget_exceeded` (`danger`): harcama butceyi asti. `amount` asilan tutardir.
+    - `budget_warning` (`warning`): butcenin en az %75'i kullanildi. `amount` kalan tutardir.
+    - `spending_increase` (`warning`): harcama onceki ayin toplamindan en az %20 fazla. `amount` aradaki farktir.
+    - `top_category` (`info`): en cok harcanan kategori. `amount` o kategorinin toplamidir.
   - `severity` degerleri `info`, `warning`, `success` veya `danger` olabilir.
   - Insight yoksa `insights` bos liste doner.
