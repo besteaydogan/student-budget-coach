@@ -19,7 +19,8 @@
       }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "lang": "tr"
     },
     "plugins": [
       "expo-font"

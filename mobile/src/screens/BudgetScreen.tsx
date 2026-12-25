@@ -1,9 +1,11 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,70 +14,70 @@ import {
   useWindowDimensions
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CategorySpendingGrid } from "../components/CategorySpendingGrid";
+import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
-import { routes } from "../navigation/routes";
+import { useBudget, useSpendingByCategory } from "../hooks/useMonthlyData";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
+import { upsertBudget } from "../services/budgetApi";
+import { queryKeys, refreshAfterSave } from "../services/queryClient";
+import type { Budget, UpsertBudgetInput } from "../types/api";
+import { formatMonth, getLocalMonth } from "../utils/date";
 import {
-  budgetMock,
-  type CategoryBudgetMock
-} from "../services/budgetMock";
-import type { MainTabScreenProps } from "../types/navigation";
-import { formatCurrency, parseAmount, toAmountInput } from "../utils/money";
+  formatCurrency,
+  formatPercent,
+  getAmountError,
+  parseAmount,
+  toAmountInput
+} from "../utils/money";
 
-type BudgetScreenProps = MainTabScreenProps<"Budget">;
-
-export function BudgetScreen({ navigation }: BudgetScreenProps) {
+export function BudgetScreen() {
   const { width } = useWindowDimensions();
   const isCompact = width < 360;
   const inputRef = useRef<TextInput>(null);
-  const [monthlyBudget, setMonthlyBudget] = useState(budgetMock.monthly_budget);
-  const [budgetAmount, setBudgetAmount] = useState(
-    String(budgetMock.monthly_budget)
-  );
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const month = getLocalMonth();
+  const client = useQueryClient();
+  const budgetQuery = useBudget(month);
+  const categoriesQuery = useSpendingByCategory(month);
+  const refresh = () =>
+    Promise.all([budgetQuery.refetch(), categoriesQuery.refetch()]);
+  const pull = usePullToRefresh(refresh);
+  // Null until the user types, so the field follows the saved target.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [amountError, setAmountError] = useState("");
+  const saveBudget = useMutation({
+    mutationFn: (input: UpsertBudgetInput) => upsertBudget(input),
+    onSuccess: (saved) => {
+      client.setQueryData(queryKeys.budget(saved.month), saved);
+      setDraft(null);
+      void refreshAfterSave(client, "budget");
+    }
+  });
 
-  const remainingBudget = Math.max(monthlyBudget - budgetMock.total_spent, 0);
-  const usagePercent = Math.round(
-    (budgetMock.total_spent / monthlyBudget) * 100
-  );
+  const budget = budgetQuery.data;
+  const hasTarget = budget !== undefined && budget.target_amount > 0;
+  const amount =
+    draft ?? (hasTarget ? toAmountInput(budget.target_amount) : "");
 
   function handleAmountChange(value: string) {
-    setBudgetAmount(value);
-    setErrorMessage("");
-    setSuccessMessage("");
+    setDraft(value);
+    setAmountError("");
+    saveBudget.reset();
   }
 
-  async function handleSubmit() {
-    const normalizedAmount = budgetAmount.trim();
-    const numericAmount = parseAmount(normalizedAmount);
+  function handleSubmit() {
+    const error = getAmountError(amount, strings.budget.amountLabel);
+    const targetAmount = parseAmount(amount);
 
-    setSuccessMessage("");
-
-    if (!normalizedAmount) {
-      setErrorMessage("Budget amount is required.");
+    if (error || targetAmount === null) {
+      setAmountError(error ?? "");
+      saveBudget.reset();
       return;
     }
 
-    if (numericAmount === null) {
-      setErrorMessage("Budget amount must be numeric.");
-      return;
-    }
-
-    if (numericAmount <= 0) {
-      setErrorMessage("Budget amount must be greater than 0.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-
-    // TODO: Call budgetApi.upsertBudget when real API integration is in scope.
-    setMonthlyBudget(numericAmount);
-    setBudgetAmount(toAmountInput(numericAmount));
-    setIsSubmitting(false);
-    setSuccessMessage("Your monthly budget was updated.");
+    saveBudget.mutate({ month, target_amount: targetAmount });
   }
 
   return (
@@ -91,47 +93,96 @@ export function BudgetScreen({ navigation }: BudgetScreenProps) {
             isCompact && styles.scrollContentCompact
           ]}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              onRefresh={pull.onRefresh}
+              refreshing={pull.refreshing}
+              tintColor={colors.primary}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
             <View style={styles.pageHeader}>
-              <Text style={styles.pageTitle}>Budget</Text>
+              <Text style={styles.pageTitle}>{strings.budget.title}</Text>
               <Text style={styles.pageSubtitle}>
-                Plan your month and keep spending on track.
+                {strings.budget.subtitle}
               </Text>
             </View>
 
-            <BudgetSummaryCard
-              isCompact={isCompact}
-              monthlyBudget={monthlyBudget}
-              onEdit={() => inputRef.current?.focus()}
-              remainingBudget={remainingBudget}
-              usagePercent={usagePercent}
-            />
+            {budget ? (
+              <>
+                {hasTarget ? (
+                  <BudgetSummaryCard
+                    budget={budget}
+                    isCompact={isCompact}
+                    onEdit={() => inputRef.current?.focus()}
+                  />
+                ) : (
+                  <EmptyState
+                    action={{
+                      label: strings.budget.set,
+                      onPress: () => inputRef.current?.focus()
+                    }}
+                    icon="account-balance-wallet"
+                    message={
+                      budget.spent_amount > 0
+                        ? strings.budget.emptySpentMessage(
+                            formatCurrency(budget.spent_amount)
+                          )
+                        : strings.budget.emptyMessage
+                    }
+                    title={strings.budget.emptyTitle(formatMonth(month))}
+                  />
+                )}
 
-            <BudgetFormCard
-              amount={budgetAmount}
-              errorMessage={errorMessage}
-              inputRef={inputRef}
-              isSubmitting={isSubmitting}
-              onAmountChange={handleAmountChange}
-              onSubmit={handleSubmit}
-              successMessage={successMessage}
-            />
+                <BudgetFormCard
+                  amount={amount}
+                  errorMessage={amountError || (saveBudget.error?.message ?? "")}
+                  inputRef={inputRef}
+                  isSubmitting={saveBudget.isPending}
+                  onAmountChange={handleAmountChange}
+                  onSubmit={handleSubmit}
+                  successMessage={
+                    saveBudget.isSuccess ? strings.budget.saved : ""
+                  }
+                />
 
-            <View style={styles.section}>
-              <View>
-                <Text style={styles.sectionTitle}>Category budgets</Text>
-                <Text style={styles.sectionSubtitle}>
-                  See how each spending area is tracking.
-                </Text>
-              </View>
-              <View style={styles.categoryList}>
-                {budgetMock.category_budgets.map((category) => (
-                  <CategoryBudgetCard category={category} key={category.name} />
-                ))}
-              </View>
-            </View>
+                <View style={styles.section}>
+                  <View>
+                    <Text style={styles.sectionTitle}>{strings.budget.breakdownTitle}</Text>
+                    <Text style={styles.sectionSubtitle}>
+                      {strings.budget.breakdownSubtitle}
+                    </Text>
+                  </View>
+                  {categoriesQuery.data ? (
+                    categoriesQuery.data.categories.length > 0 ? (
+                      <CategorySpendingGrid
+                        categories={categoriesQuery.data.categories}
+                      />
+                    ) : (
+                      <Text style={styles.sectionSubtitle}>
+                        {strings.budget.noExpenses}
+                      </Text>
+                    )
+                  ) : categoriesQuery.error ? (
+                    <ErrorState
+                      message={categoriesQuery.error.message}
+                      onRetry={() => void categoriesQuery.refetch()}
+                    />
+                  ) : (
+                    <LoadingState />
+                  )}
+                </View>
+              </>
+            ) : budgetQuery.error ? (
+              <ErrorState
+                message={budgetQuery.error.message}
+                onRetry={() => void refresh()}
+              />
+            ) : (
+              <LoadingState />
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -140,37 +191,34 @@ export function BudgetScreen({ navigation }: BudgetScreenProps) {
 }
 
 function BudgetSummaryCard({
+  budget,
   isCompact,
-  monthlyBudget,
-  onEdit,
-  remainingBudget,
-  usagePercent
+  onEdit
 }: {
+  budget: Budget;
   isCompact: boolean;
-  monthlyBudget: number;
   onEdit: () => void;
-  remainingBudget: number;
-  usagePercent: number;
 }) {
+  const usagePercent = Math.round(budget.usage_percent);
   const progressWidth = `${Math.min(usagePercent, 100)}%` as const;
-  const isOverBudget = usagePercent > 100;
+  const isOverBudget = budget.remaining_amount < 0;
 
   return (
     <View style={styles.summaryCard}>
       <View style={styles.summaryAccent} />
       <View style={styles.summaryHeader}>
         <View style={styles.summaryTitleWrap}>
-          <Text style={styles.summaryKicker}>Monthly budget</Text>
+          <Text style={styles.summaryKicker}>{strings.budget.monthly}</Text>
           <View style={styles.summaryAmountRow}>
             <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryAmount}>
-              {formatCurrency(monthlyBudget)}
+              {formatCurrency(budget.target_amount)}
             </Text>
-            <Text style={styles.perMonth}>/ month</Text>
+            <Text style={styles.perMonth}>{strings.budget.perMonth}</Text>
           </View>
-          <Text style={styles.monthLabel}>{budgetMock.monthLabel}</Text>
+          <Text style={styles.monthLabel}>{formatMonth(budget.month)}</Text>
         </View>
         <Pressable
-          accessibilityLabel="Edit monthly budget"
+          accessibilityLabel={strings.budget.edit}
           accessibilityRole="button"
           onPress={onEdit}
           style={({ pressed }) => [
@@ -184,21 +232,21 @@ function BudgetSummaryCard({
 
       <View style={[styles.metricRow, isCompact && styles.metricRowCompact]}>
         <SummaryMetric
-          label="Spent"
-          value={formatCurrency(budgetMock.total_spent)}
+          label={strings.budget.spentLabel}
+          value={formatCurrency(budget.spent_amount)}
         />
         <SummaryMetric
-          label="Remaining"
+          label={isOverBudget ? strings.budget.overLabel : strings.budget.remainingLabel}
           tone={isOverBudget ? "danger" : "primary"}
-          value={formatCurrency(remainingBudget)}
+          value={formatCurrency(Math.abs(budget.remaining_amount))}
         />
       </View>
 
       <View style={styles.progressBlock}>
         <View style={styles.progressMeta}>
-          <Text style={styles.progressLabel}>Budget used</Text>
+          <Text style={styles.progressLabel}>{strings.budget.used}</Text>
           <Text style={[styles.progressPercent, isOverBudget && styles.dangerText]}>
-            {usagePercent}%
+            {formatPercent(usagePercent)}
           </Text>
         </View>
         <View style={styles.progressTrack}>
@@ -212,8 +260,10 @@ function BudgetSummaryCard({
         </View>
         <Text style={styles.progressHint}>
           {isOverBudget
-            ? "Your spending is above the current monthly limit."
-            : `${100 - usagePercent}% of your budget is still available.`}
+            ? strings.budget.overHint(formatCurrency(-budget.remaining_amount))
+            : strings.budget.leftHint(
+                formatPercent(Math.max(100 - usagePercent, 0))
+              )}
         </Text>
       </View>
     </View>
@@ -267,17 +317,18 @@ function BudgetFormCard({
   return (
     <View style={styles.formCard}>
       <View>
-        <Text style={styles.formTitle}>Set monthly limit</Text>
+        <Text style={styles.formTitle}>{strings.budget.formTitle}</Text>
         <Text style={styles.formSubtitle}>
-          Update the amount you want to spend this month.
+          {strings.budget.formSubtitle}
         </Text>
       </View>
       <View style={styles.fieldGroup}>
-        <Text style={styles.fieldLabel}>Budget amount</Text>
+        <Text style={styles.fieldLabel}>{strings.budget.amountLabel}</Text>
         <View style={[styles.inputShell, Boolean(errorMessage) && styles.inputError]}>
           <Text style={styles.inputPrefix}>₺</Text>
           <TextInput
-            accessibilityLabel="Monthly budget amount"
+            accessibilityLabel={strings.budget.amountLabel}
+            editable={!isSubmitting}
             keyboardType="decimal-pad"
             onChangeText={onAmountChange}
             placeholder="0"
@@ -313,51 +364,9 @@ function BudgetFormCard({
       >
         <MaterialIcons color={colors.surface} name="save" size={20} />
         <Text style={styles.submitButtonText}>
-          {isSubmitting ? "Updating..." : "Update Budget"}
+          {isSubmitting ? strings.budget.updating : strings.budget.update}
         </Text>
       </Pressable>
-    </View>
-  );
-}
-
-function CategoryBudgetCard({ category }: { category: CategoryBudgetMock }) {
-  const usagePercent = Math.round((category.spent / category.budget) * 100);
-  const progressWidth = `${Math.min(usagePercent, 100)}%` as const;
-  const isOverBudget = usagePercent > 100;
-
-  return (
-    <View style={[styles.categoryCard, isOverBudget && styles.categoryCardDanger]}>
-      <View
-        style={[
-          styles.categoryIcon,
-          { backgroundColor: category.surfaceColor }
-        ]}
-      >
-        <MaterialIcons color={category.color} name={category.icon} size={21} />
-      </View>
-      <View style={styles.categoryContent}>
-        <View style={styles.categoryHeadingRow}>
-          <Text numberOfLines={1} style={styles.categoryName}>
-            {category.name}
-          </Text>
-          <Text style={[styles.categoryPercent, isOverBudget && styles.dangerText]}>
-            {usagePercent}%
-          </Text>
-        </View>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.categoryAmount}>
-          {formatCurrency(category.spent)} of{" "}
-          {formatCurrency(category.budget)}
-        </Text>
-        <View style={styles.categoryTrack}>
-          <View
-            style={[
-              styles.categoryFill,
-              { backgroundColor: isOverBudget ? colors.danger : category.color },
-              { width: progressWidth }
-            ]}
-          />
-        </View>
-      </View>
     </View>
   );
 }
@@ -425,7 +434,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.8,
     lineHeight: 16,
-    textTransform: "uppercase"
   },
   summaryAmountRow: {
     alignItems: "flex-end",
@@ -648,60 +656,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     marginTop: 2
-  },
-  categoryList: { gap: spacing.sm },
-  categoryCard: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: "#e2e8f0",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 82,
-    padding: 14
-  },
-  categoryCardDanger: { borderColor: colors.dangerSurface },
-  categoryIcon: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 42,
-    justifyContent: "center",
-    width: 42
-  },
-  categoryContent: { flex: 1, gap: 4, minWidth: 0 },
-  categoryHeadingRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    justifyContent: "space-between"
-  },
-  categoryName: {
-    color: colors.text,
-    flex: 1,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20
-  },
-  categoryPercent: {
-    color: colors.muted,
-    fontFamily: fonts.label,
-    fontSize: 12,
-    fontWeight: "700",
-    lineHeight: 16
-  },
-  categoryAmount: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 16
-  },
-  categoryTrack: {
-    backgroundColor: colors.surfaceLow,
-    borderRadius: 999,
-    height: 6,
-    overflow: "hidden"
-  },
-  categoryFill: { borderRadius: 999, height: "100%" }
+  }
 });

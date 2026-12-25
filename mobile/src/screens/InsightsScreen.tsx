@@ -1,32 +1,42 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
-  type DimensionValue
+  useWindowDimensions
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CategorySpendingGrid } from "../components/CategorySpendingGrid";
+import { MonthlyTrendChart } from "../components/MonthlyTrendChart";
+import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TopAppBar } from "../components/TopAppBar";
+import { getExpenseCategory } from "../constants/expenseCategories";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
-import { routes } from "../navigation/routes";
 import {
-  insightsMock,
-  type CategoryInsightMock,
-  type InsightSeverity,
-  type RecommendationMock,
-  type SpendingAlertMock,
-  type TrendSummaryMock
-} from "../services/insightMock";
+  useMonthlyTrend,
+  useRecommendations,
+  useSpendingByCategory
+} from "../hooks/useMonthlyData";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
+import { routes } from "../navigation/routes";
+import type { SpendingByCategoryResponse, SpendingInsight } from "../types/api";
 import type { MainTabScreenProps } from "../types/navigation";
+import { formatMonth, getLocalMonth } from "../utils/date";
 import { formatCurrency } from "../utils/money";
+
+const TREND_MONTHS = 6;
+
+/** Insights about the budget link to the budget screen. */
+const budgetInsightTypes = new Set(["budget_warning", "budget_exceeded"]);
 
 type InsightsScreenProps = MainTabScreenProps<"Insights">;
 
 const severityMeta: Record<
-  InsightSeverity,
+  SpendingInsight["severity"],
   {
     icon: keyof typeof MaterialIcons.glyphMap;
     color: string;
@@ -37,40 +47,111 @@ const severityMeta: Record<
   danger: {
     color: colors.danger,
     icon: "error-outline",
-    label: "Action",
+    label: strings.insights.severity.danger,
     surface: colors.dangerSurface
   },
   info: {
     color: colors.secondary,
     icon: "tips-and-updates",
-    label: "Tip",
+    label: strings.insights.severity.info,
     surface: "#dae2fd"
   },
-  positive: {
+  success: {
     color: colors.primary,
     icon: "check-circle",
-    label: "Good",
+    label: strings.insights.severity.success,
     surface: colors.primaryMuted
   },
   warning: {
     color: "#8a5a00",
     icon: "warning-amber",
-    label: "Watch",
+    label: strings.insights.severity.warning,
     surface: "#fff3d6"
   }
 };
 
 export function InsightsScreen({ navigation }: InsightsScreenProps) {
   const { width } = useWindowDimensions();
-  const isCompact = width < 400;
-  const summary = insightsMock.monthly_summary;
-  const spentPercent = Math.min(
-    Math.round((summary.total_spent / summary.budget_limit) * 100),
-    100
-  );
+  const month = getLocalMonth();
+  const spending = useSpendingByCategory(month);
+  const trend = useMonthlyTrend(TREND_MONTHS);
+  const recommendations = useRecommendations(month);
+  const refresh = () =>
+    Promise.all([spending.refetch(), trend.refetch(), recommendations.refetch()]);
+  const pull = usePullToRefresh(refresh);
+  const error = spending.error ?? trend.error ?? recommendations.error;
 
-  // TODO: Replace insightsMock with insightApi.getRecommendations,
-  // getSpendingByCategory and getMonthlyTrend when real API integration is in scope.
+  function renderContent() {
+    if (!spending.data || !trend.data || !recommendations.data) {
+      return error ? (
+        <ErrorState message={error.message} onRetry={() => void refresh()} />
+      ) : (
+        <LoadingState />
+      );
+    }
+
+    const { categories } = spending.data;
+    const { insights } = recommendations.data;
+    const hasRecords = trend.data.items.some(
+      (item) => item.total_income > 0 || item.total_expense > 0
+    );
+
+    if (!hasRecords && categories.length === 0) {
+      return (
+        <EmptyState
+          action={{
+            label: strings.common.addExpense,
+            onPress: () => navigation.navigate(routes.addExpense)
+          }}
+          icon="insights"
+          message={strings.insights.emptyMessage}
+          title={strings.insights.emptyTitle}
+        />
+      );
+    }
+
+    return (
+      <>
+        <MonthlySummaryCard spending={spending.data} />
+
+        <View style={styles.trendCard}>
+          <Text style={styles.cardTitle}>{strings.insights.trend}</Text>
+          <MonthlyTrendChart items={trend.data.items} />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{strings.insights.recommendations}</Text>
+          {insights.length > 0 ? (
+            <View style={styles.recommendationList}>
+              {insights.map((insight, index) => (
+                <InsightCard
+                  insight={insight}
+                  key={`${insight.type}-${index}`}
+                  onViewBudget={() => navigation.navigate(routes.budget)}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.pageSubtitle}>
+              {strings.insights.noRecommendations}
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{strings.insights.categories}</Text>
+          {categories.length > 0 ? (
+            <CategorySpendingGrid categories={categories} />
+          ) : (
+            <Text style={styles.pageSubtitle}>
+              {strings.insights.noExpenses}
+            </Text>
+          )}
+        </View>
+      </>
+    );
+  }
+
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <View style={styles.screen}>
@@ -78,74 +159,26 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            isCompact && styles.scrollContentCompact
+            width < 400 && styles.scrollContentCompact
           ]}
+          refreshControl={
+            <RefreshControl
+              onRefresh={pull.onRefresh}
+              refreshing={pull.refreshing}
+              tintColor={colors.primary}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
             <View style={styles.pageHeader}>
-              <Text style={styles.pageTitle}>Spending insights</Text>
+              <Text style={styles.pageTitle}>{strings.insights.title}</Text>
               <Text style={styles.pageSubtitle}>
-                Hello, {insightsMock.userName}. Here is what your money is
-                telling us this month.
+                {strings.insights.subtitle}
               </Text>
             </View>
 
-            <MonthlySummaryCard
-              isCompact={isCompact}
-              spentPercent={spentPercent}
-            />
-
-            <TrendSummaryCard
-              isCompact={isCompact}
-              trend={insightsMock.trend_summary}
-            />
-
-            <View style={styles.section}>
-              <View>
-                <Text style={styles.sectionTitle}>Coach recommendations</Text>
-                <Text style={styles.sectionSubtitle}>
-                  Simple nudges based on your current mock spending pattern.
-                </Text>
-              </View>
-              <View style={styles.recommendationList}>
-                {insightsMock.recommendations.map((recommendation) => (
-                  <InsightCard
-                    key={recommendation.id}
-                    navigation={navigation}
-                    recommendation={recommendation}
-                  />
-                ))}
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <View>
-                <Text style={styles.sectionTitle}>Category insights</Text>
-                <Text style={styles.sectionSubtitle}>
-                  A quick read on where habits are shifting.
-                </Text>
-              </View>
-              <View style={styles.categoryGrid}>
-                {insightsMock.category_insights.map((category) => (
-                  <CategoryInsightCard category={category} key={category.id} />
-                ))}
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <View>
-                <Text style={styles.sectionTitle}>Spending alerts</Text>
-                <Text style={styles.sectionSubtitle}>
-                  Small checks that can prevent surprise budget pressure.
-                </Text>
-              </View>
-              <View style={styles.alertList}>
-                {insightsMock.spending_alerts.map((alert) => (
-                  <SpendingAlertCard alert={alert} key={alert.id} />
-                ))}
-              </View>
-            </View>
+            {renderContent()}
           </View>
         </ScrollView>
       </View>
@@ -154,159 +187,44 @@ export function InsightsScreen({ navigation }: InsightsScreenProps) {
 }
 
 function MonthlySummaryCard({
-  isCompact,
-  spentPercent
+  spending
 }: {
-  isCompact: boolean;
-  spentPercent: number;
+  spending: SpendingByCategoryResponse;
 }) {
-  const summary = insightsMock.monthly_summary;
-  const changeIsDown = summary.spending_change_percent < 0;
-  const changeLabel = `${Math.abs(summary.spending_change_percent)}% ${
-    changeIsDown ? "lower" : "higher"
-  } than last month`;
+  const entries = spending.categories.reduce(
+    (total, item) => total + item.transaction_count,
+    0
+  );
 
   return (
     <View style={styles.summaryCard}>
       <View style={styles.summaryAccent} />
-      <View style={[styles.summaryTopRow, isCompact && styles.stackTopRow]}>
-        <View style={styles.summaryTextWrap}>
-          <Text style={styles.summaryKicker}>{summary.monthLabel}</Text>
-          <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryValue}>
-            {formatCurrency(summary.total_spent)}
-          </Text>
-          <Text style={styles.summaryLabel}>Total spent</Text>
-        </View>
-        <View style={styles.summaryBadge}>
-          <MaterialIcons
-            color={colors.primary}
-            name={changeIsDown ? "trending-down" : "trending-up"}
-            size={18}
-          />
-          <Text style={styles.summaryBadgeText}>{changeLabel}</Text>
-        </View>
-      </View>
-
-      <View style={styles.progressBlock}>
-        <View style={styles.progressMeta}>
-          <Text style={styles.progressLabel}>Budget used</Text>
-          <Text style={styles.progressPercent}>{spentPercent}%</Text>
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${spentPercent}%` }]} />
-        </View>
-      </View>
-
-      <View style={styles.summaryMetricRow}>
-        <SummaryMetric
-          label="Budget"
-          value={formatCurrency(summary.budget_limit)}
-        />
-        <SummaryMetric
-          label="Remaining"
-          tone="primary"
-          value={formatCurrency(summary.remaining_budget)}
-        />
-        <SummaryMetric
-          label="Entries"
-          value={String(summary.transaction_count)}
-        />
-      </View>
-    </View>
-  );
-}
-
-function SummaryMetric({
-  label,
-  tone = "default",
-  value
-}: {
-  label: string;
-  tone?: "default" | "primary";
-  value: string;
-}) {
-  return (
-    <View style={styles.metricItem}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        style={[styles.metricValue, tone === "primary" && styles.primaryText]}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function TrendSummaryCard({
-  isCompact,
-  trend
-}: {
-  isCompact: boolean;
-  trend: TrendSummaryMock;
-}) {
-  const amounts = trend.points.map((point) => point.amount);
-  const maxAmount = Math.max(...amounts);
-
-  return (
-    <View style={styles.trendCard}>
-      <View style={[styles.trendHeading, isCompact && styles.stackTopRow]}>
-        <View style={styles.trendTitleWrap}>
-          <Text style={styles.cardTitle}>{trend.title}</Text>
-          <Text style={styles.cardDescription}>{trend.description}</Text>
-        </View>
-        <View style={styles.trendBadge}>
-          <MaterialIcons
-            color={colors.primary}
-            name={trend.direction === "down" ? "south-east" : "north-east"}
-            size={17}
-          />
-          <Text style={styles.trendBadgeText}>{trend.changeLabel}</Text>
-        </View>
-      </View>
-      <View style={styles.barChart}>
-        {trend.points.map((point) => {
-          const barHeight = `${Math.max(
-            (point.amount / maxAmount) * 100,
-            14
-          )}%` as DimensionValue;
-
-          return (
-            <View key={point.label} style={styles.barColumn}>
-              <View style={styles.barTrack}>
-                <View style={[styles.barFill, { height: barHeight }]} />
-              </View>
-              <Text numberOfLines={1} style={styles.barLabel}>
-                {point.label.replace("Jul ", "")}
-              </Text>
-            </View>
-          );
-        })}
+      <View>
+        <Text style={styles.summaryKicker}>{formatMonth(spending.month)}</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.summaryValue}>
+          {formatCurrency(spending.total_expense)}
+        </Text>
+        <Text style={styles.summaryLabel}>
+          {strings.insights.totalSpent(entries)}
+        </Text>
       </View>
     </View>
   );
 }
 
 function InsightCard({
-  navigation,
-  recommendation
+  insight,
+  onViewBudget
 }: {
-  navigation: InsightsScreenProps["navigation"];
-  recommendation: RecommendationMock;
+  insight: SpendingInsight;
+  onViewBudget: () => void;
 }) {
-  const meta = severityMeta[recommendation.severity];
-
-  function handlePress() {
-    if (recommendation.id === "budget-usage") {
-      navigation.navigate(routes.budget);
-      return;
-    }
-
-    if (recommendation.id === "log-reminder") {
-      navigation.navigate(routes.addExpense);
-    }
-  }
+  // An unknown severity from a newer API is shown as plain information.
+  const meta = severityMeta[insight.severity] ?? severityMeta.info;
+  const details = [
+    insight.category ? getExpenseCategory(insight.category).label : null,
+    insight.amount === null ? null : formatCurrency(insight.amount)
+  ].filter(Boolean);
 
   return (
     <View style={[styles.insightCard, { borderLeftColor: meta.color }]}>
@@ -319,81 +237,25 @@ function InsightCard({
             {meta.label}
           </Text>
           <Text numberOfLines={1} style={styles.categoryLabel}>
-            {recommendation.category}
+            {details.join(" · ")}
           </Text>
         </View>
-        <Text style={styles.insightTitle}>{recommendation.title}</Text>
-        <Text style={styles.insightDescription}>{recommendation.description}</Text>
-        {recommendation.actionLabel ? (
+        <Text style={styles.insightTitle}>{insight.title}</Text>
+        <Text style={styles.insightDescription}>{insight.message}</Text>
+        {budgetInsightTypes.has(insight.type) ? (
           <Pressable
             accessibilityRole="button"
-            onPress={handlePress}
+            hitSlop={8}
+            onPress={onViewBudget}
             style={({ pressed }) => [
               styles.textAction,
               pressed && styles.textActionPressed
             ]}
           >
-            <Text style={styles.textActionLabel}>{recommendation.actionLabel}</Text>
+            <Text style={styles.textActionLabel}>{strings.insights.viewBudget}</Text>
             <MaterialIcons color={colors.primary} name="arrow-forward" size={16} />
           </Pressable>
         ) : null}
-      </View>
-    </View>
-  );
-}
-
-function CategoryInsightCard({ category }: { category: CategoryInsightMock }) {
-  const changeIsDown = category.changePercent < 0;
-
-  return (
-    <View style={styles.categoryCard}>
-      <View style={styles.categoryHeader}>
-        <View
-          style={[
-            styles.categoryIconWrap,
-            { backgroundColor: category.surfaceColor }
-          ]}
-        >
-          <MaterialIcons color={category.color} name={category.icon} size={20} />
-        </View>
-        <View style={styles.categoryChangePill}>
-          <MaterialIcons
-            color={changeIsDown ? colors.primary : colors.danger}
-            name={changeIsDown ? "trending-down" : "trending-up"}
-            size={15}
-          />
-          <Text
-            style={[
-              styles.categoryChangeText,
-              !changeIsDown && styles.dangerText
-            ]}
-          >
-            {Math.abs(category.changePercent)}%
-          </Text>
-        </View>
-      </View>
-      <Text numberOfLines={1} style={styles.categoryName}>
-        {category.name}
-      </Text>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.categoryAmount}>
-        {formatCurrency(category.amount)}
-      </Text>
-      <Text style={styles.categoryNote}>{category.note}</Text>
-    </View>
-  );
-}
-
-function SpendingAlertCard({ alert }: { alert: SpendingAlertMock }) {
-  const meta = severityMeta[alert.severity];
-
-  return (
-    <View style={styles.alertCard}>
-      <View style={[styles.alertIconWrap, { backgroundColor: meta.surface }]}>
-        <MaterialIcons color={meta.color} name={meta.icon} size={20} />
-      </View>
-      <View style={styles.alertTextWrap}>
-        <Text style={styles.alertTitle}>{alert.title}</Text>
-        <Text style={styles.alertDescription}>{alert.description}</Text>
       </View>
     </View>
   );
@@ -453,17 +315,6 @@ const styles = StyleSheet.create({
     top: -38,
     width: 120
   },
-  summaryTopRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: spacing.md,
-    justifyContent: "space-between"
-  },
-  stackTopRow: {
-    alignItems: "stretch",
-    flexDirection: "column"
-  },
-  summaryTextWrap: { flex: 1, minWidth: 0 },
   summaryKicker: {
     color: colors.muted,
     fontFamily: fonts.label,
@@ -471,7 +322,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.8,
     lineHeight: 16,
-    textTransform: "uppercase"
   },
   summaryValue: {
     color: colors.primary,
@@ -487,79 +337,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16
   },
-  summaryBadge: {
-    alignItems: "center",
-    backgroundColor: colors.primaryMuted,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    paddingHorizontal: 10,
-    paddingVertical: 7
-  },
-  summaryBadgeText: {
-    color: colors.primary,
-    flexShrink: 1,
-    fontFamily: fonts.label,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 15
-  },
-  progressBlock: { gap: spacing.sm },
-  progressMeta: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  progressLabel: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18
-  },
-  progressPercent: {
-    color: colors.primary,
-    fontFamily: fonts.label,
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 18
-  },
-  progressTrack: {
-    backgroundColor: colors.surfaceLow,
-    borderRadius: 999,
-    height: 12,
-    overflow: "hidden"
-  },
-  progressFill: {
-    backgroundColor: colors.primary,
-    borderRadius: 999,
-    height: "100%"
-  },
-  summaryMetricRow: {
-    borderTopColor: colors.surfaceLow,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingTop: spacing.md
-  },
-  metricItem: { flex: 1, minWidth: 0 },
-  metricLabel: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 11,
-    lineHeight: 16
-  },
-  metricValue: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20,
-    marginTop: 2
-  },
-  primaryText: { color: colors.primary },
   trendCard: {
     backgroundColor: colors.surface,
     borderColor: "#e2e8f0",
@@ -573,80 +350,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8
   },
-  trendHeading: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: spacing.md,
-    justifyContent: "space-between"
-  },
-  trendTitleWrap: { flex: 1, minWidth: 0 },
   cardTitle: {
     color: colors.text,
     fontFamily: fonts.headline,
     fontSize: 18,
     fontWeight: "700",
     lineHeight: 24
-  },
-  cardDescription: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 4
-  },
-  trendBadge: {
-    alignItems: "center",
-    backgroundColor: colors.primaryMuted,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    paddingHorizontal: 9,
-    paddingVertical: 7
-  },
-  trendBadgeText: {
-    color: colors.primary,
-    flexShrink: 1,
-    fontFamily: fonts.label,
-    fontSize: 10,
-    fontWeight: "700",
-    lineHeight: 14
-  },
-  barChart: {
-    alignItems: "flex-end",
-    flexDirection: "row",
-    gap: 8,
-    height: 132
-  },
-  barColumn: {
-    alignItems: "center",
-    flex: 1,
-    gap: 7,
-    height: "100%",
-    justifyContent: "flex-end",
-    minWidth: 0
-  },
-  barTrack: {
-    backgroundColor: colors.surfaceLow,
-    borderRadius: 999,
-    flex: 1,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    width: "100%"
-  },
-  barFill: {
-    backgroundColor: colors.primary,
-    borderRadius: 999,
-    minHeight: 16,
-    width: "100%"
-  },
-  barLabel: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 10,
-    lineHeight: 14,
-    textAlign: "center"
   },
   section: { gap: spacing.md },
   sectionTitle: {
@@ -655,13 +364,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     lineHeight: 24
-  },
-  sectionSubtitle: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 2
   },
   recommendationList: { gap: spacing.sm },
   insightCard: {
@@ -694,7 +396,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 15,
-    textTransform: "uppercase"
   },
   categoryLabel: {
     color: colors.muted,
@@ -734,104 +435,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 16
-  },
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm
-  },
-  categoryCard: {
-    backgroundColor: colors.surface,
-    borderColor: "#e2e8f0",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexBasis: "48%",
-    flexGrow: 1,
-    gap: spacing.sm,
-    minWidth: 136,
-    padding: spacing.md
-  },
-  categoryHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  categoryIconWrap: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 38,
-    justifyContent: "center",
-    width: 38
-  },
-  categoryChangePill: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceLow,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 2,
-    paddingHorizontal: 7,
-    paddingVertical: 4
-  },
-  categoryChangeText: {
-    color: colors.primary,
-    fontFamily: fonts.label,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 15
-  },
-  dangerText: { color: colors.danger },
-  categoryName: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20
-  },
-  categoryAmount: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 16,
-    fontWeight: "700",
-    lineHeight: 22
-  },
-  categoryNote: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 11,
-    lineHeight: 16
-  },
-  alertList: { gap: spacing.sm },
-  alertCard: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: "#e2e8f0",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 76,
-    padding: 14
-  },
-  alertIconWrap: {
-    alignItems: "center",
-    borderRadius: 999,
-    height: 40,
-    justifyContent: "center",
-    width: 40
-  },
-  alertTextWrap: { flex: 1, minWidth: 0 },
-  alertTitle: {
-    color: colors.text,
-    fontFamily: fonts.label,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 20
-  },
-  alertDescription: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 2
   }
 });

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
 
 type PrimaryButtonProps = {
@@ -11,7 +12,7 @@ type PrimaryButtonProps = {
 
 export function PrimaryButton({
   label,
-  loadingLabel = "Please wait...",
+  loadingLabel = strings.common.pleaseWait,
   disabled = false,
   loading = false,
   onPress

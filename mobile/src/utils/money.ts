@@ -1,3 +1,4 @@
+import { strings } from "../constants/strings";
 const CURRENCY_SYMBOL = "₺";
 
 /**
@@ -33,7 +34,34 @@ export function formatCurrency(value: number): string {
   })}`;
 }
 
+/** Turkish puts the sign first: 75 becomes "%75". */
+export function formatPercent(value: number): string {
+  return `%${value}`;
+}
+
 /** Turns a stored amount into text that parseAmount reads back unchanged. */
 export function toAmountInput(value: number): string {
   return String(value).replace(".", ",");
+}
+
+/** The largest amount the API stores: 12 digits, two of them decimals. */
+const MAX_AMOUNT = 9_999_999_999.99;
+
+/** Explains what is wrong with a typed amount, or returns null. */
+export function getAmountError(value: string, label = strings.form.amount): string | null {
+  if (!value.trim()) {
+    return strings.amountErrors.required(label);
+  }
+
+  const amount = parseAmount(value);
+
+  if (amount === null) {
+    return strings.amountErrors.invalid(label);
+  }
+
+  if (amount <= 0) {
+    return strings.amountErrors.notPositive(label);
+  }
+
+  return amount > MAX_AMOUNT ? strings.amountErrors.tooLarge(label) : null;
 }

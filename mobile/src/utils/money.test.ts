@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatCurrency, parseAmount, toAmountInput } from "./money";
+import {
+  formatCurrency,
+  getAmountError,
+  parseAmount,
+  toAmountInput
+} from "./money";
 
 describe("parseAmount", () => {
   it.each([
@@ -41,5 +46,19 @@ describe("formatCurrency", () => {
 describe("toAmountInput", () => {
   it.each([1500, 1234.5, 0.99])("round-trips %d", (value) => {
     expect(parseAmount(toAmountInput(value))).toBe(value);
+  });
+});
+
+describe("getAmountError", () => {
+  it.each([
+    ["  ", "Tutar boş bırakılamaz."],
+    ["abc", "Tutar 1.234,50 gibi bir sayı olmalı."],
+    ["0", "Tutar 0'dan büyük olmalı."],
+    ["-5", "Tutar 0'dan büyük olmalı."],
+    ["10.000.000.000", "Tutar çok büyük."],
+    ["9.999.999.999,99", null],
+    ["0,01", null]
+  ])("checks %j", (text, expected) => {
+    expect(getAmountError(text)).toBe(expected);
   });
 });

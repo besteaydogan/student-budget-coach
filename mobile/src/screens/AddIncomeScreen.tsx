@@ -1,6 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,89 +12,62 @@ import {
   useWindowDimensions
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { DateField } from "../components/DateField";
+import { FormMessage } from "../components/FormMessage";
 import { TopAppBar } from "../components/TopAppBar";
 import { incomeTypes, type IncomeType } from "../constants/incomeTypes";
+import { strings } from "../constants/strings";
 import { colors, fonts, spacing } from "../constants/theme";
+import { NOTE_MAX_LENGTH, useTransactionForm } from "../hooks/useTransactionForm";
 import { routes } from "../navigation/routes";
+import {
+  createIncome,
+  deleteIncome,
+  updateIncome
+} from "../services/incomeApi";
+import type { IncomeSource } from "../types/api";
 import type { RootStackParamList } from "../types/navigation";
-import { getLocalDate } from "../utils/date";
-import { parseAmount } from "../utils/money";
+import { confirmDestructive } from "../utils/confirm";
 
 type AddIncomeScreenProps = NativeStackScreenProps<
   RootStackParamList,
   "AddIncome"
 >;
 
-type IncomeFormErrors = {
-  amount?: string;
-  incomeType?: string;
-  date?: string;
-};
-
-export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
+export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
+  const editing = route.params?.transaction;
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
   const contentWidth = Math.min(width - spacing.md * 2, 448);
   const typeChipWidth = Math.floor((contentWidth - 12) / 2);
-  const [amount, setAmount] = useState("");
-  const [incomeType, setIncomeType] = useState("");
-  const [date, setDate] = useState(() => getLocalDate());
-  const [description, setDescription] = useState("");
-  const [errors, setErrors] = useState<IncomeFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
+  const form = useTransactionForm<IncomeSource>({
+    initial: editing && {
+      amount: editing.amount,
+      date: editing.transaction_date,
+      note: editing.note,
+      option: editing.source ?? "other"
+    },
+    onDone: closeForm,
+    optionRequiredMessage: strings.incomeForm.typeRequired,
+    remove: editing && (() => deleteIncome(editing.id)),
+    resource: "income",
+    save: ({ amount, date, note, option }) => {
+      const input = { amount, source: option, income_date: date, note };
+      return editing ? updateIncome(editing.id, input) : createIncome(input);
+    },
+    savedMessage: strings.incomeForm.saved
+  });
 
-  const selectedIncomeTypeLabel = useMemo(
-    () => incomeTypes.find((item) => item.value === incomeType)?.label,
-    [incomeType]
-  );
-
-  function validateForm() {
-    const nextErrors: IncomeFormErrors = {};
-    const normalizedAmount = amount.trim();
-    const numericAmount = parseAmount(normalizedAmount);
-
-    if (!normalizedAmount) {
-      nextErrors.amount = "Amount is required.";
-    } else if (numericAmount === null) {
-      nextErrors.amount = "Amount must be numeric.";
-    } else if (numericAmount <= 0) {
-      nextErrors.amount = "Amount must be greater than 0.";
-    }
-
-    if (!incomeType) {
-      nextErrors.incomeType = "Choose an income type.";
-    }
-
-    if (!date.trim()) {
-      nextErrors.date = "Date is required.";
-    }
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }
-
-  async function handleSubmit() {
-    setSuccessMessage("");
-
-    if (!validateForm()) {
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    await new Promise((resolve) => {
-      setTimeout(resolve, 450);
+  function handleDelete() {
+    confirmDestructive({
+      confirmLabel: strings.common.delete,
+      message: strings.form.deleteMessage,
+      onConfirm: () => void form.removeRecord(),
+      title: strings.incomeForm.deleteTitle
     });
-
-    // TODO: Wire incomeApi.createIncome here when backend integration is in scope.
-    setIsSubmitting(false);
-    setSuccessMessage(
-      `${selectedIncomeTypeLabel ?? "Income"} saved as a mock income.`
-    );
   }
 
-  function handleCancel() {
+  function closeForm() {
     if (navigation.canGoBack()) {
       navigation.goBack();
       return;
@@ -118,138 +90,130 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
         >
           <View style={[styles.content, { maxWidth: contentWidth }]}>
             <View style={styles.header}>
-              <Text style={styles.title}>Add Income</Text>
+              <Text style={styles.title}>
+                {editing ? strings.incomeForm.edit : strings.common.addIncome}
+              </Text>
               <Text style={styles.subtitle}>
-                Record money coming in and keep your plan up to date.
+                {editing
+                  ? strings.form.editSubtitle
+                  : strings.incomeForm.subtitle}
               </Text>
             </View>
 
             <View style={styles.amountPanel}>
-              <Text style={styles.amountLabel}>Amount</Text>
+              <Text style={styles.amountLabel}>{strings.form.amount}</Text>
               <View style={styles.amountInputRow}>
                 <Text style={styles.currencySymbol}>₺</Text>
                 <TextInput
-                  accessibilityLabel="Amount"
+                  accessibilityLabel={strings.form.amount}
+                  editable={!form.isSubmitting}
                   keyboardType="decimal-pad"
-                  onChangeText={(value) => {
-                    setAmount(value);
-                    setErrors((current) => ({ ...current, amount: undefined }));
-                    setSuccessMessage("");
-                  }}
+                  onChangeText={form.changeAmount}
                   placeholder="0,00"
                   placeholderTextColor="#73db9e"
                   returnKeyType="done"
                   style={[styles.amountInput, isNarrow && styles.amountInputNarrow]}
-                  value={amount}
+                  value={form.amount}
                 />
               </View>
-              <FormErrorText message={errors.amount} />
+              <FormErrorText message={form.errors.amount} />
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Income Type</Text>
+              <Text style={styles.sectionLabel}>{strings.incomeForm.type}</Text>
               <View style={styles.typeGrid}>
                 {incomeTypes.map((item) => (
                   <IncomeTypeChip
                     incomeType={item}
                     key={item.value}
-                    onPress={() => {
-                      setIncomeType(item.value);
-                      setErrors((current) => ({
-                        ...current,
-                        incomeType: undefined
-                      }));
-                      setSuccessMessage("");
-                    }}
-                    selected={incomeType === item.value}
+                    disabled={form.isSubmitting}
+                    onPress={() => form.changeOption(item.value)}
+                    selected={form.option === item.value}
                     width={typeChipWidth}
                   />
                 ))}
               </View>
-              <FormErrorText message={errors.incomeType} />
+              <FormErrorText message={form.errors.option} />
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Date</Text>
-              <View style={styles.fieldWrap}>
-                <MaterialIcons
-                  color={colors.muted}
-                  name="calendar-today"
-                  size={20}
-                />
-                <TextInput
-                  accessibilityLabel="Date"
-                  inputMode="numeric"
-                  onChangeText={(value) => {
-                    setDate(value);
-                    setErrors((current) => ({ ...current, date: undefined }));
-                    setSuccessMessage("");
-                  }}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor="#7a887f"
-                  style={styles.fieldInput}
-                  value={date}
-                />
-              </View>
-              <FormErrorText message={errors.date} />
+              <Text style={styles.sectionLabel}>{strings.form.date}</Text>
+              <DateField
+                disabled={form.isSubmitting}
+                onChange={form.changeDate}
+                value={form.date}
+              />
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Description</Text>
+              <Text style={styles.sectionLabel}>{strings.form.note}</Text>
               <View style={styles.notesWrap}>
                 <MaterialIcons color={colors.muted} name="edit-note" size={22} />
                 <TextInput
-                  accessibilityLabel="Description"
+                  accessibilityLabel={strings.form.note}
+                  editable={!form.isSubmitting}
+                  maxLength={NOTE_MAX_LENGTH}
                   multiline
-                  onChangeText={(value) => {
-                    setDescription(value);
-                    setSuccessMessage("");
-                  }}
-                  placeholder="Add a description..."
+                  onChangeText={form.changeNote}
+                  placeholder={strings.incomeForm.notePlaceholder}
                   placeholderTextColor="#7a887f"
                   style={[styles.notesInput, isNarrow && styles.notesInputNarrow]}
                   textAlignVertical="top"
-                  value={description}
+                  value={form.note}
                 />
               </View>
             </View>
 
-            {successMessage ? (
-              <View accessibilityRole="alert" style={styles.successBox}>
-                <MaterialIcons
-                  color={colors.primary}
-                  name="check-circle"
-                  size={20}
-                />
-                <Text style={styles.successText}>{successMessage}</Text>
-              </View>
-            ) : null}
+            <FormMessage message={form.errorMessage} tone="error" />
+            <FormMessage message={form.successMessage} tone="success" />
 
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
-                disabled={isSubmitting}
-                onPress={handleSubmit}
+                disabled={form.isSubmitting}
+                onPress={form.submit}
                 style={({ pressed }) => [
                   styles.saveButton,
-                  isSubmitting && styles.disabledButton,
-                  pressed && !isSubmitting && styles.pressedButton
+                  form.isSubmitting && styles.disabledButton,
+                  pressed && !form.isSubmitting && styles.pressedButton
                 ]}
               >
                 <Text style={styles.saveButtonText}>
-                  {isSubmitting ? "Saving..." : "Save Income"}
+                  {form.isSubmitting && !form.isRemoving
+                    ? strings.common.saving
+                    : editing
+                      ? strings.form.saveChanges
+                      : strings.incomeForm.save}
                 </Text>
               </Pressable>
 
+              {editing ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={form.isSubmitting}
+                  onPress={handleDelete}
+                  style={({ pressed }) => [
+                    styles.cancelButton,
+                    styles.deleteButton,
+                    form.isSubmitting && styles.disabledButton,
+                    pressed && styles.cancelButtonPressed
+                  ]}
+                >
+                  <Text style={[styles.cancelButtonText, styles.deleteButtonText]}>
+                    {form.isRemoving ? strings.common.deleting : strings.incomeForm.delete}
+                  </Text>
+                </Pressable>
+              ) : null}
+
               <Pressable
                 accessibilityRole="button"
-                onPress={handleCancel}
+                onPress={closeForm}
                 style={({ pressed }) => [
                   styles.cancelButton,
                   pressed && styles.cancelButtonPressed
                 ]}
               >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                <Text style={styles.cancelButtonText}>{strings.common.cancel}</Text>
               </Pressable>
             </View>
           </View>
@@ -261,11 +225,13 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
 
 function IncomeTypeChip({
   incomeType,
+  disabled,
   onPress,
   selected,
   width
 }: {
   incomeType: IncomeType;
+  disabled: boolean;
   onPress: () => void;
   selected: boolean;
   width: number;
@@ -274,7 +240,8 @@ function IncomeTypeChip({
     <Pressable
       accessibilityLabel={incomeType.label}
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.typeChip,
@@ -439,31 +406,6 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontWeight: "700"
   },
-  fieldWrap: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    minHeight: 50,
-    paddingHorizontal: 12,
-    shadowColor: colors.text,
-    shadowOffset: { height: 2, width: 0 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 1
-  },
-  fieldInput: {
-    color: colors.text,
-    flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    minWidth: 0,
-    paddingVertical: 12
-  },
   notesWrap: {
     alignItems: "flex-start",
     backgroundColor: colors.surface,
@@ -499,24 +441,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: 12,
     lineHeight: 16
-  },
-  successBox: {
-    alignItems: "center",
-    backgroundColor: colors.primaryMuted,
-    borderColor: "#73db9e",
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 10
-  },
-  successText: {
-    color: "#00522f",
-    flex: 1,
-    fontFamily: fonts.bodyMedium,
-    fontSize: 13,
-    lineHeight: 18
   },
   actions: {
     gap: 12,
@@ -560,6 +484,12 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: spacing.md,
     paddingVertical: 13
+  },
+  deleteButton: {
+    borderColor: colors.danger
+  },
+  deleteButtonText: {
+    color: colors.danger
   },
   cancelButtonPressed: {
     backgroundColor: colors.surfaceLow,
