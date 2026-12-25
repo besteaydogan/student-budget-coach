@@ -1,7 +1,6 @@
 from collections.abc import Iterator
 from uuid import UUID
 
-import psycopg
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -16,7 +15,7 @@ from app.core.database import (
     user_connection,
 )
 from app.main import app as real_app
-from tests.conftest import USER_ID, sign_up
+from tests.conftest import USER_ID
 
 ADD_BUDGET = (
     "insert into public.budgets (user_id, period_month, target_amount)"
@@ -29,12 +28,6 @@ COUNT_BUDGETS = "select count(*) as total from public.budgets"
 def pool(database_url: str) -> Iterator[DictPool]:
     with create_pool(database_url) as pool:
         yield pool
-
-
-@pytest.fixture
-def users(database_url: str) -> tuple[UUID, UUID]:
-    with psycopg.connect(database_url) as conn:
-        return sign_up(conn, "ada@example.com"), sign_up(conn, "can@example.com")
 
 
 def count_budgets(pool: DictPool, user_id: UUID) -> int:

@@ -6,16 +6,19 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from psycopg import sql
 
 from app.core.auth import get_current_user_id
+from app.core.config import settings
 from app.main import app
 
 ADMIN_URL = os.environ.get("TEST_DATABASE_URL")
 MIGRATIONS = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
 STUB = Path(__file__).with_name("supabase_stub.sql")
 
+TEST_USER_HEADER = "X-Test-User"
 USER_ID = UUID("11111111-1111-4111-8111-111111111111")
 # Signs up before any migration has run.
 EARLY_USER_ID = UUID("22222222-2222-4222-8222-222222222222")
@@ -67,11 +70,29 @@ def db(database_url: str) -> Iterator[psycopg.Connection]:
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    """A client with a signed-in user."""
-    app.dependency_overrides[get_current_user_id] = lambda: USER_ID
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+def users(database_url: str) -> tuple[UUID, UUID]:
+    """Two fresh accounts, so tests never see each other's records."""
+    with psycopg.connect(database_url) as conn:
+        return sign_up(conn, "ada@example.com"), sign_up(conn, "can@example.com")
+
+
+@pytest.fixture
+def client(
+    database_url: str, users: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
+    """A client signed in as the first user. `as_user` switches the account."""
+
+    def fake_user(request: Request) -> UUID:
+        return UUID(request.headers.get(TEST_USER_HEADER, str(users[0])))
+
+    monkeypatch.setattr(settings, "database_url", database_url)
+    monkeypatch.setitem(app.dependency_overrides, get_current_user_id, fake_user)
+    with TestClient(app) as client:
+        yield client
+
+
+def as_user(user_id: UUID) -> dict[str, str]:
+    return {TEST_USER_HEADER: str(user_id)}
 
 
 @pytest.fixture

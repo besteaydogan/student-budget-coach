@@ -41,7 +41,7 @@ ruff format --check .
 pytest
 ```
 
-Veritabanı testleri `TEST_DATABASE_URL` tanımlı değilse atlanır. Docker ile çalıştırmak için:
+Testlerin çoğu gerçek bir Postgres ister; `TEST_DATABASE_URL` tanımlı değilse atlanırlar. Docker ile çalıştırmak için:
 
 ```bash
 docker run -d --rm --name sbc-test-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54329:5432 postgres:17-alpine
