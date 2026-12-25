@@ -46,4 +46,5 @@ Aynı kontroller her PR'da GitHub Actions üzerinde de çalışır (`.github/wor
 ## Notlar
 
 - `GET /health` ve `GET /api/v1/health` health check endpointleridir.
-- Supabase bağlantısı ve gerçek JWT doğrulama ilerleyen görevlerde eklenecektir.
+- Diğer bütün uçlar `Authorization: Bearer <Supabase access token>` ister, yoksa 401 döner. Bunun için `.env` içinde `SUPABASE_URL` tanımlı olmalıdır.
+- Uçlar henüz örnek veri döndürür, veritabanı bağlantısı sonraki görevlerde eklenecektir.
