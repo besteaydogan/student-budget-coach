@@ -51,3 +51,10 @@ export function getDaysUntilNextMonth(date: Date = new Date()): number {
   const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   return lastDay - date.getDate() + 1;
 }
+
+/** "2026-07" becomes "Jul", for chart labels. */
+export function formatShortMonth(month: YearMonthString): string {
+  return parseLocalDate(`${month}-01`).toLocaleDateString("en-GB", {
+    month: "short"
+  });
+}

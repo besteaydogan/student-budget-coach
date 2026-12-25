@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { getBudget } from "../services/budgetApi";
 import { getDashboardSummary } from "../services/dashboardApi";
-import { getSpendingByCategory } from "../services/insightApi";
+import {
+  getMonthlyTrend,
+  getRecommendations,
+  getSpendingByCategory
+} from "../services/insightApi";
 import { getProfile } from "../services/profileApi";
 import { queryKeys } from "../services/queryClient";
 import type { YearMonthString } from "../types/api";
@@ -31,5 +35,19 @@ export function useProfile() {
   return useQuery({
     queryFn: () => getProfile(),
     queryKey: queryKeys.profile()
+  });
+}
+
+export function useMonthlyTrend(months: number) {
+  return useQuery({
+    queryFn: () => getMonthlyTrend({ months }),
+    queryKey: queryKeys.monthlyTrend(months)
+  });
+}
+
+export function useRecommendations(month: YearMonthString) {
+  return useQuery({
+    queryFn: () => getRecommendations({ month }),
+    queryKey: queryKeys.recommendations(month)
   });
 }
