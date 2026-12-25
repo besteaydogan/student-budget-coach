@@ -1,26 +1,28 @@
-from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.common import ExpenseCategory, JsonDecimal, YearMonth
+
 
 class CategorySpendingItem(BaseModel):
-    category: str
-    total_amount: Decimal
+    category: ExpenseCategory
+    total_amount: JsonDecimal
     transaction_count: int
-    percent_of_total: Decimal
+    percent_of_total: JsonDecimal
 
 
 class SpendingByCategoryResponse(BaseModel):
-    month: str
-    total_expense: Decimal
+    month: YearMonth
+    total_expense: JsonDecimal
     categories: list[CategorySpendingItem]
 
 
 class MonthlyTrendItem(BaseModel):
-    month: str
-    total_income: Decimal
-    total_expense: Decimal
-    net_balance: Decimal
+    month: YearMonth
+    total_income: JsonDecimal
+    total_expense: JsonDecimal
+    net_balance: JsonDecimal
 
 
 class MonthlyTrendResponse(BaseModel):
@@ -30,13 +32,13 @@ class MonthlyTrendResponse(BaseModel):
 
 class SpendingInsightItem(BaseModel):
     type: str
-    severity: str
+    severity: Literal["info", "warning", "success", "danger"]
     title: str
     message: str
-    category: str | None = None
-    amount: Decimal | None = None
+    category: ExpenseCategory | None
+    amount: JsonDecimal | None
 
 
 class SpendingInsightsResponse(BaseModel):
-    month: str
+    month: YearMonth
     insights: list[SpendingInsightItem]

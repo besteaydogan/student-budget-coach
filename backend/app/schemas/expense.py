@@ -1,33 +1,47 @@
 from datetime import date, datetime
-from decimal import Decimal
+from typing import ClassVar
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
+
+from app.schemas.common import (
+    AmountInput,
+    ExpenseCategory,
+    JsonDecimal,
+    Note,
+    PatchModel,
+    RequestModel,
+)
 
 
-class ExpenseCreate(BaseModel):
-    amount: Decimal = Field(gt=0)
-    category: str
+class ExpenseCreate(RequestModel):
+    amount: AmountInput
+    category: ExpenseCategory
     expense_date: date
-    note: str | None = None
+    note: Note | None = None
 
 
-class ExpenseUpdate(BaseModel):
-    amount: Decimal | None = Field(default=None, gt=0)
-    category: str | None = None
+class ExpenseUpdate(PatchModel):
+    required_when_sent: ClassVar[frozenset[str]] = frozenset(
+        {"amount", "category", "expense_date"}
+    )
+
+    amount: AmountInput | None = None
+    category: ExpenseCategory | None = None
     expense_date: date | None = None
-    note: str | None = None
+    note: Note | None = None
 
 
 class ExpenseResponse(BaseModel):
-    id: str
-    amount: Decimal
-    category: str
+    id: UUID
+    amount: JsonDecimal
+    category: ExpenseCategory
     expense_date: date
-    note: str | None = None
+    note: str | None
     created_at: datetime
     updated_at: datetime
 
 
 class ExpenseListResponse(BaseModel):
     items: list[ExpenseResponse]
-    total_amount: Decimal
+    total_amount: JsonDecimal

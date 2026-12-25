@@ -1,30 +1,27 @@
 from datetime import date
-from decimal import Decimal
+from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
 
-
-class DashboardBudget(BaseModel):
-    target_amount: Decimal
-    spent_amount: Decimal
-    remaining_amount: Decimal
-    usage_percent: Decimal
+from app.schemas.budget import BudgetUsage
+from app.schemas.common import ExpenseCategory, IncomeSource, JsonDecimal, YearMonth
 
 
 class RecentTransaction(BaseModel):
-    id: str
-    type: str
-    amount: Decimal
-    category: str | None = None
-    source: str | None = None
+    id: UUID
+    type: Literal["income", "expense"]
+    amount: JsonDecimal
+    category: ExpenseCategory | None
+    source: IncomeSource | None
     transaction_date: date
-    note: str | None = None
+    note: str | None
 
 
 class DashboardSummaryResponse(BaseModel):
-    month: str
-    total_income: Decimal
-    total_expense: Decimal
-    net_balance: Decimal
-    budget: DashboardBudget
+    month: YearMonth
+    total_income: JsonDecimal
+    total_expense: JsonDecimal
+    net_balance: JsonDecimal
+    budget: BudgetUsage
     recent_transactions: list[RecentTransaction]

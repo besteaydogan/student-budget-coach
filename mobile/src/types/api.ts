@@ -6,7 +6,7 @@ export type ISODateTimeString = string;
 
 export type YearMonthString = string;
 
-export type CurrencyCode = "TRY" | string;
+export type CurrencyCode = "TRY";
 
 export type DeleteResponse = {
   deleted: boolean;
@@ -17,26 +17,32 @@ export type Profile = {
   id: UUIDString;
   user_id: UUIDString;
   full_name: string;
-  school_name: string;
+  school_name: string | null;
   currency: CurrencyCode;
   monthly_budget_target: number;
-  created_at?: ISODateTimeString;
+  created_at: ISODateTimeString;
   updated_at: ISODateTimeString;
 };
 
 export type UpdateProfileInput = Partial<
-  Pick<Profile, "full_name" | "school_name" | "currency" | "monthly_budget_target">
+  Pick<Profile, "full_name" | "school_name" | "currency">
 >;
 
-export type IncomeSource = "family" | "scholarship" | "part_time" | "other" | string;
+export type IncomeSource =
+  | "allowance"
+  | "scholarship"
+  | "part_time_job"
+  | "freelance"
+  | "family_support"
+  | "other";
 
 export type Income = {
   id: UUIDString;
   amount: number;
   source: IncomeSource;
   income_date: ISODateString;
-  note?: string | null;
-  created_at?: ISODateTimeString;
+  note: string | null;
+  created_at: ISODateTimeString;
   updated_at: ISODateTimeString;
 };
 
@@ -54,7 +60,7 @@ export type CreateIncomeInput = {
   amount: number;
   source: IncomeSource;
   income_date: ISODateString;
-  note?: string;
+  note?: string | null;
 };
 
 export type UpdateIncomeInput = Partial<CreateIncomeInput>;
@@ -62,19 +68,20 @@ export type UpdateIncomeInput = Partial<CreateIncomeInput>;
 export type ExpenseCategory =
   | "food"
   | "transport"
-  | "rent"
+  | "social"
+  | "bills"
   | "education"
-  | "entertainment"
-  | "other"
-  | string;
+  | "rent"
+  | "groceries"
+  | "other";
 
 export type Expense = {
   id: UUIDString;
   amount: number;
   category: ExpenseCategory;
   expense_date: ISODateString;
-  note?: string | null;
-  created_at?: ISODateTimeString;
+  note: string | null;
+  created_at: ISODateTimeString;
   updated_at: ISODateTimeString;
 };
 
@@ -92,20 +99,20 @@ export type CreateExpenseInput = {
   amount: number;
   category: ExpenseCategory;
   expense_date: ISODateString;
-  note?: string;
+  note?: string | null;
 };
 
 export type UpdateExpenseInput = Partial<CreateExpenseInput>;
 
 export type Budget = {
-  id: UUIDString;
+  id: UUIDString | null;
   month: YearMonthString;
   target_amount: number;
   spent_amount: number;
   remaining_amount: number;
   usage_percent: number;
-  created_at?: ISODateTimeString;
-  updated_at: ISODateTimeString;
+  created_at: ISODateTimeString | null;
+  updated_at: ISODateTimeString | null;
 };
 
 export type GetBudgetParams = {
@@ -129,7 +136,7 @@ export type RecentTransaction = {
   category: ExpenseCategory | null;
   source: IncomeSource | null;
   transaction_date: ISODateString;
-  note?: string | null;
+  note: string | null;
 };
 
 export type DashboardSummary = {

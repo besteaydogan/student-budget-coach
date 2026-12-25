@@ -1,20 +1,32 @@
 from datetime import datetime
-from decimal import Decimal
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
+
+from app.schemas.common import (
+    BudgetAmountInput,
+    JsonDecimal,
+    RequestModel,
+    YearMonth,
+)
 
 
-class BudgetUpsert(BaseModel):
-    month: str | None = None
-    target_amount: Decimal = Field(ge=0)
+class BudgetUpsert(RequestModel):
+    month: YearMonth | None = None
+    target_amount: BudgetAmountInput
 
 
-class BudgetResponse(BaseModel):
-    id: str
-    month: str
-    target_amount: Decimal
-    spent_amount: Decimal
-    remaining_amount: Decimal
-    usage_percent: Decimal
-    created_at: datetime | None = None
-    updated_at: datetime
+class BudgetUsage(BaseModel):
+    target_amount: JsonDecimal
+    spent_amount: JsonDecimal
+    remaining_amount: JsonDecimal
+    usage_percent: JsonDecimal
+
+
+class BudgetResponse(BudgetUsage):
+    """`id` and timestamps are null when no target is set for the month."""
+
+    id: UUID | None
+    month: YearMonth
+    created_at: datetime | None
+    updated_at: datetime | None
