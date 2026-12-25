@@ -8,9 +8,13 @@ Bu dokuman Student Budget Coach MVP icin FastAPI backend tarafinda beklenen REST
 - Tum endpointler authenticated kullanici baglaminda calisir.
 - Mobile tarafinda login/register akisi Supabase Auth SDK ile yonetilecektir. Backend icin MVP'de zorunlu `login` veya `register` endpointi tasarlanmaz.
 - Mobile, backend isteklerinde Supabase access token'i `Authorization: Bearer <token>` header'i ile gonderir.
-- Para alanlari `number`/decimal olarak tasarlanir. Backend tarafinda hassas hesaplama icin decimal tip kullanilmasi onerilir.
+- Para alanlari JSON'da `number` olarak doner (metin degil). Backend hesaplamayi `Decimal` ile yapar. Isteklerde en fazla 2 ondalik basamak kabul edilir.
 - Tarih alanlari ISO 8601 formatinda gonderilir. Ornek: `2026-07-07` veya zaman bilgisi gerekiyorsa `2026-07-07T12:30:00Z`.
 - Request ve response orneklerinde alan adlari `snake_case` kullanir.
+- Gecersiz ya da tanimsiz alan iceren istekler `422` doner.
+- `PATCH` isteklerinde gonderilmeyen alan degismez. `note` ve `school_name` `null` gonderilerek silinebilir, diger alanlar `null` olamaz.
+- `month` verilmeyen isteklerde mevcut ay `Europe/Istanbul` saatine gore belirlenir. Gelir ve gider listelerinde `month` verilmezse butun kayitlar doner.
+- Sozlesmenin makine tarafindan okunan hali `docs/openapi.json` dosyasindadir. API degisince `backend/` icinde `python -m app.export_openapi` ile yenilenir.
 - Coklu para birimi MVP disindadir; varsayilan para birimi kullanici profilindeki `currency` alanindan okunur.
 
 ## Mimari Karar: Supabase Auth + FastAPI API Layer
@@ -119,13 +123,15 @@ FastAPI API -> Supabase Postgres
   "school_name": "Istanbul University",
   "currency": "TRY",
   "monthly_budget_target": 7500.0,
+  "created_at": "2026-07-01T09:00:00Z",
   "updated_at": "2026-07-07T12:35:00Z"
 }
 ```
 
 - **Notlar / validasyonlar:**
   - `full_name` bos string olamaz.
-  - `currency` MVP'de desteklenen sabit degerlerden biri olmalidir. Varsayilan: `TRY`.
+  - `currency` MVP'de yalnizca `TRY` olabilir.
+  - `monthly_budget_target` buradan degistirilemez; butce hedefi yalnizca `PUT /api/v1/budgets/current` ile yazilir.
   - Kullanici sadece kendi profilini guncelleyebilir.
 
 ## Income
@@ -197,8 +203,8 @@ FastAPI API -> Supabase Postgres
 
 - **Notlar / validasyonlar:**
   - `amount` zorunlu, decimal/number ve pozitif olmalidir.
-  - `source` zorunludur. Ornek degerler: `family`, `scholarship`, `part_time`, `other`.
-  - `note` opsiyoneldir ve makul bir uzunluk limitiyle sinirlanmalidir.
+  - `source` zorunludur. Kabul edilen degerler: `allowance`, `scholarship`, `part_time_job`, `freelance`, `family_support`, `other`.
+  - `note` opsiyoneldir, en fazla 280 karakterdir.
 
 ### Gelir Guncelle
 
@@ -211,7 +217,7 @@ FastAPI API -> Supabase Postgres
 ```json
 {
   "amount": 2750.0,
-  "source": "part_time",
+  "source": "part_time_job",
   "income_date": "2026-07-05",
   "note": "Updated income note"
 }
@@ -223,9 +229,10 @@ FastAPI API -> Supabase Postgres
 {
   "id": "uuid",
   "amount": 2750.0,
-  "source": "part_time",
+  "source": "part_time_job",
   "income_date": "2026-07-05",
   "note": "Updated income note",
+  "created_at": "2026-07-01T09:00:00Z",
   "updated_at": "2026-07-07T13:00:00Z"
 }
 ```
@@ -324,8 +331,8 @@ FastAPI API -> Supabase Postgres
 
 - **Notlar / validasyonlar:**
   - `amount` zorunlu, decimal/number ve pozitif olmalidir.
-  - `category` zorunludur. Ornek degerler: `food`, `transport`, `rent`, `education`, `entertainment`, `other`.
-  - `note` opsiyoneldir ve makul bir uzunluk limitiyle sinirlanmalidir.
+  - `category` zorunludur. Kabul edilen degerler: `food`, `transport`, `social`, `bills`, `education`, `rent`, `groceries`, `other`.
+  - `note` opsiyoneldir, en fazla 280 karakterdir.
 
 ### Gider Guncelle
 
@@ -353,6 +360,7 @@ FastAPI API -> Supabase Postgres
   "category": "food",
   "expense_date": "2026-07-06",
   "note": "Lunch and coffee",
+  "created_at": "2026-07-01T09:00:00Z",
   "updated_at": "2026-07-07T13:10:00Z"
 }
 ```
@@ -411,7 +419,7 @@ FastAPI API -> Supabase Postgres
 - **Notlar / validasyonlar:**
   - `month` yil-ay formatinda olmalidir.
   - `target_amount`, `spent_amount` ve `remaining_amount` decimal/number olarak doner.
-  - Butce hedefi yoksa `target_amount` `0` donebilir veya `404` kullanilabilir; MVP icin bos state'i kolaylastirmak adina `0` donmek tercih edilebilir.
+  - Butce hedefi yoksa `target_amount` `0`; `id`, `created_at` ve `updated_at` `null` doner.
 
 ### Butce Hedefi Olustur veya Guncelle
 
@@ -438,6 +446,7 @@ FastAPI API -> Supabase Postgres
   "spent_amount": 3120.5,
   "remaining_amount": 4379.5,
   "usage_percent": 41.61,
+  "created_at": "2026-07-01T09:00:00Z",
   "updated_at": "2026-07-07T13:20:00Z"
 }
 ```

@@ -1,6 +1,8 @@
+from uuid import UUID
+
 from fastapi import APIRouter
 
-from app.schemas.common import DeleteResponse
+from app.schemas.common import DeleteResponse, ExpenseCategory, YearMonth
 from app.schemas.expense import (
     ExpenseCreate,
     ExpenseListResponse,
@@ -18,8 +20,10 @@ router = APIRouter()
 
 
 @router.get("", response_model=ExpenseListResponse)
-def read_expenses() -> ExpenseListResponse:
-    return list_expenses()
+def read_expenses(
+    month: YearMonth | None = None, category: ExpenseCategory | None = None
+) -> ExpenseListResponse:
+    return list_expenses(month, category)
 
 
 @router.post("", response_model=ExpenseResponse)
@@ -28,10 +32,10 @@ def add_expense(payload: ExpenseCreate) -> ExpenseResponse:
 
 
 @router.patch("/{expense_id}", response_model=ExpenseResponse)
-def edit_expense(expense_id: str, payload: ExpenseUpdate) -> ExpenseResponse:
+def edit_expense(expense_id: UUID, payload: ExpenseUpdate) -> ExpenseResponse:
     return update_expense(expense_id, payload)
 
 
 @router.delete("/{expense_id}", response_model=DeleteResponse)
-def remove_expense(expense_id: str) -> DeleteResponse:
+def remove_expense(expense_id: UUID) -> DeleteResponse:
     return delete_expense(expense_id)

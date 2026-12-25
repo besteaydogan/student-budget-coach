@@ -1,8 +1,9 @@
 import type { MaterialIcons } from "@expo/vector-icons";
+import type { IncomeSource } from "../types/api";
 
 export type IncomeType = {
   label: string;
-  value: string;
+  value: IncomeSource;
   icon: keyof typeof MaterialIcons.glyphMap;
 };
 

@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+from app.core.dates import current_month
+from app.schemas.common import ExpenseCategory
 from app.schemas.insight import (
     CategorySpendingItem,
     MonthlyTrendItem,
@@ -10,13 +12,13 @@ from app.schemas.insight import (
 )
 
 
-def get_spending_by_category() -> SpendingByCategoryResponse:
+def get_spending_by_category(month: str | None = None) -> SpendingByCategoryResponse:
     return SpendingByCategoryResponse(
-        month="2026-07",
+        month=month or current_month(),
         total_expense=Decimal("3120.50"),
         categories=[
             CategorySpendingItem(
-                category="food",
+                category=ExpenseCategory.FOOD,
                 total_amount=Decimal("980.50"),
                 transaction_count=12,
                 percent_of_total=Decimal("31.42"),
@@ -25,12 +27,12 @@ def get_spending_by_category() -> SpendingByCategoryResponse:
     )
 
 
-def get_monthly_trend() -> MonthlyTrendResponse:
+def get_monthly_trend(months: int = 6) -> MonthlyTrendResponse:
     return MonthlyTrendResponse(
-        months=6,
+        months=months,
         items=[
             MonthlyTrendItem(
-                month="2026-07",
+                month=current_month(),
                 total_income=Decimal("6500.00"),
                 total_expense=Decimal("3120.50"),
                 net_balance=Decimal("3379.50"),
@@ -39,16 +41,16 @@ def get_monthly_trend() -> MonthlyTrendResponse:
     )
 
 
-def get_spending_insights() -> SpendingInsightsResponse:
+def get_spending_insights(month: str | None = None) -> SpendingInsightsResponse:
     return SpendingInsightsResponse(
-        month="2026-07",
+        month=month or current_month(),
         insights=[
             SpendingInsightItem(
                 type="top_category",
                 severity="info",
                 title="Highest spending category",
                 message="Food is your highest spending category this month.",
-                category="food",
+                category=ExpenseCategory.FOOD,
                 amount=Decimal("980.50"),
             )
         ],
