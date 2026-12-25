@@ -30,6 +30,9 @@ import { formatCurrency } from "../utils/money";
 
 const TREND_MONTHS = 6;
 
+/** Insights about the budget link to the budget screen. */
+const budgetInsightTypes = new Set(["budget_warning", "budget_exceeded"]);
+
 type InsightsScreenProps = MainTabScreenProps<"Insights">;
 
 const severityMeta: Record<
@@ -239,7 +242,7 @@ function InsightCard({
         </View>
         <Text style={styles.insightTitle}>{insight.title}</Text>
         <Text style={styles.insightDescription}>{insight.message}</Text>
-        {insight.type === "budget_warning" ? (
+        {budgetInsightTypes.has(insight.type) ? (
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
