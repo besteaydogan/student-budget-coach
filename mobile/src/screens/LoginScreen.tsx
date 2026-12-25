@@ -14,42 +14,49 @@ import { AuthCard } from "../components/AuthCard";
 import { AuthTextInput } from "../components/AuthTextInput";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
-import { SocialButton } from "../components/SocialButton";
 import { colors, fonts, spacing } from "../constants/theme";
+import { useAuthSession } from "../hooks/useAuthSession";
 import { routes } from "../navigation/routes";
-import { loginWithEmail, loginWithGoogle } from "../services/authService";
+import {
+  getAuthErrorMessage,
+  loginWithEmail,
+  sendPasswordReset
+} from "../services/authService";
 import type { RootStackParamList } from "../types/navigation";
 
 type LoginScreenProps = NativeStackScreenProps<RootStackParamList, "Login">;
 
-type PendingLogin = "email" | "google" | null;
+type PendingAction = "login" | "reset" | null;
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
+  const { hasExpired } = useAuthSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
-  const [pendingLogin, setPendingLogin] = useState<PendingLogin>(null);
+  const [notice, setNotice] = useState(
+    hasExpired ? "Your session has ended. Please sign in again." : ""
+  );
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
-  async function runLogin(
-    method: Exclude<PendingLogin, null>,
-    login: () => Promise<unknown>,
-    failureMessage: string
+  async function run(
+    action: Exclude<PendingAction, null>,
+    task: () => Promise<void>
   ) {
-    if (pendingLogin) {
+    if (pendingAction) {
       return;
     }
 
     setError("");
-    setPendingLogin(method);
+    setNotice("");
+    setPendingAction(action);
 
     try {
-      await login();
-      navigation.replace(routes.main);
-    } catch {
-      setError(failureMessage);
+      await task();
+    } catch (reason) {
+      setError(getAuthErrorMessage(reason));
     } finally {
-      setPendingLogin(null);
+      setPendingAction(null);
     }
   }
 
@@ -66,19 +73,22 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       return;
     }
 
-    void runLogin(
-      "email",
-      () => loginWithEmail({ email: nextEmail, password }),
-      "Could not sign in. Please try again."
-    );
+    // The navigator switches to the app once the session changes.
+    void run("login", () => loginWithEmail({ email: nextEmail, password }));
   }
 
-  function handleGoogleSubmit() {
-    void runLogin(
-      "google",
-      loginWithGoogle,
-      "Google login failed. Please try again."
-    );
+  function handleForgotPassword() {
+    const nextEmail = email.trim();
+
+    if (!nextEmail) {
+      setError("Enter your email first to reset your password.");
+      return;
+    }
+
+    void run("reset", async () => {
+      await sendPasswordReset(nextEmail);
+      setNotice("If this email has an account, a reset link is on its way.");
+    });
   }
 
   return (
@@ -115,6 +125,18 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
                 autoCapitalize="none"
                 autoComplete="current-password"
                 label="Password"
+                labelAction={
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={pendingAction !== null}
+                    hitSlop={8}
+                    onPress={handleForgotPassword}
+                  >
+                    <Text style={styles.linkText}>
+                      {pendingAction === "reset" ? "Sending..." : "Forgot?"}
+                    </Text>
+                  </Pressable>
+                }
                 onChangeText={setPassword}
                 onSubmitEditing={handleSubmit}
                 placeholder="••••••••"
@@ -139,6 +161,12 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
                 value={password}
               />
 
+              {notice ? (
+                <Text accessibilityLiveRegion="polite" style={styles.noticeText}>
+                  {notice}
+                </Text>
+              ) : null}
+
               {error ? (
                 <Text accessibilityRole="alert" style={styles.errorText}>
                   {error}
@@ -146,25 +174,13 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
               ) : null}
 
               <PrimaryButton
-                disabled={pendingLogin !== null}
+                disabled={pendingAction !== null}
                 label="Sign In"
-                loading={pendingLogin === "email"}
+                loading={pendingAction === "login"}
                 loadingLabel="Signing in..."
                 onPress={handleSubmit}
               />
             </View>
-
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            <SocialButton
-              label="Google"
-              loading={pendingLogin === "google"}
-              onPress={handleGoogleSubmit}
-            />
 
             <View style={styles.footer}>
               <Text style={styles.footerText}>Don't have an account?</Text>
@@ -237,22 +253,14 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     padding: spacing.sm
   },
-  dividerRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    paddingVertical: spacing.lg
-  },
-  dividerLine: {
-    backgroundColor: colors.border,
-    flex: 1,
-    height: 1
-  },
-  dividerText: {
-    color: colors.muted,
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 16
+  noticeText: {
+    backgroundColor: colors.primaryMuted,
+    borderRadius: 8,
+    color: colors.primary,
+    fontFamily: fonts.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    padding: spacing.sm
   },
   footer: {
     alignItems: "center",

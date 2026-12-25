@@ -26,6 +26,7 @@ type ApiErrorBody = {
 };
 
 let authToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 /** `status` is 0 when no answer arrived (no connection or timeout). */
 export class ApiError extends Error {
@@ -50,6 +51,11 @@ export function setAuthToken(token: string | null): void {
 
 export function clearAuthToken(): void {
   authToken = null;
+}
+
+/** Called when the API refuses the current session's token. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
 }
 
 function buildUrl(path: string, query?: ApiQueryParams): string {
@@ -191,6 +197,12 @@ export async function apiRequest<TResponse>(
     headers: requestHeaders,
     body: body === undefined ? undefined : JSON.stringify(body)
   });
+
+  // A token refreshed while the request was on its way is not refused itself.
+  if (response.status === 401 && resolvedToken && resolvedToken === authToken) {
+    unauthorizedHandler?.();
+  }
+
   const responseBody = parseJson(response, text);
 
   if (!response.ok) {
