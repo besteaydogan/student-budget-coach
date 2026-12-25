@@ -508,7 +508,7 @@ FastAPI API -> Supabase Postgres
 
 - **Notlar / validasyonlar:**
   - `total_income`, `total_expense`, `net_balance` ve butce tutarlari decimal/number olarak doner.
-  - `recent_transactions` gelir ve gider kayitlarini birlestirilmis formatta doner.
+  - `recent_transactions`, secilen aydaki son 5 gelir ve gideri yeniden eskiye siralar.
   - `month` verilmezse mevcut ay kullanilir.
 
 ## Insights
