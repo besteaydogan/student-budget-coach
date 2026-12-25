@@ -412,7 +412,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
 
     if (message.type === "google") {
       await loginWithGoogle();
-      navigation.replace(routes.dashboard);
+      navigation.replace(routes.main);
       return;
     }
 
@@ -420,7 +420,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       email: message.email,
       password: message.password
     });
-    navigation.replace(routes.dashboard);
+    navigation.replace(routes.main);
   }
 
   function handleNativeMessage(event: WebViewMessageEvent) {
