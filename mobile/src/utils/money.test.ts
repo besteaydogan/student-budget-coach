@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatCurrency, parseAmount, toAmountInput } from "./money";
+import {
+  formatCurrency,
+  getAmountError,
+  parseAmount,
+  toAmountInput
+} from "./money";
 
 describe("parseAmount", () => {
   it.each([
@@ -41,5 +46,19 @@ describe("formatCurrency", () => {
 describe("toAmountInput", () => {
   it.each([1500, 1234.5, 0.99])("round-trips %d", (value) => {
     expect(parseAmount(toAmountInput(value))).toBe(value);
+  });
+});
+
+describe("getAmountError", () => {
+  it.each([
+    ["  ", "Amount is required."],
+    ["abc", "Amount must be a number like 1.234,50."],
+    ["0", "Amount must be greater than 0."],
+    ["-5", "Amount must be greater than 0."],
+    ["10.000.000.000", "Amount is too large."],
+    ["9.999.999.999,99", null],
+    ["0,01", null]
+  ])("checks %j", (text, expected) => {
+    expect(getAmountError(text)).toBe(expected);
   });
 });
