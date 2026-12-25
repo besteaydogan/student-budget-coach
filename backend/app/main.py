@@ -5,7 +5,6 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.schemas.common import HealthResponse
 
-
 app = FastAPI(
     title="Student Budget Coach API",
     version="0.1.0",
