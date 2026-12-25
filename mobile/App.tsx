@@ -12,6 +12,7 @@ import {
 } from "@expo-google-fonts/manrope";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { colors } from "./src/constants/theme";
 
@@ -31,9 +32,9 @@ export default function App() {
   }
 
   return (
-    <>
+    <SafeAreaProvider>
       <AppNavigator />
       <StatusBar style="dark" />
-    </>
+    </SafeAreaProvider>
   );
 }

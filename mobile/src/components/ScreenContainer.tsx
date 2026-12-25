@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
-import { SafeAreaView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { colors, spacing } from "../constants/theme";
 
 type ScreenContainerProps = {
   children: ReactNode;
+  edges?: Edge[];
 };
 
-export function ScreenContainer({ children }: ScreenContainerProps) {
+export function ScreenContainer({ children, edges }: ScreenContainerProps) {
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={edges} style={styles.safeArea}>
       <View style={styles.content}>{children}</View>
     </SafeAreaView>
   );

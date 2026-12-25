@@ -62,7 +62,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         fullName: nextFullName,
         password
       });
-      navigation.replace(routes.dashboard);
+      navigation.replace(routes.main);
     } catch {
       setError("Account could not be created. Please try again.");
     } finally {
@@ -76,7 +76,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
 
     try {
       await loginWithGoogle();
-      navigation.replace(routes.dashboard);
+      navigation.replace(routes.main);
     } catch {
       setError("Google login failed. Please try again.");
     } finally {
