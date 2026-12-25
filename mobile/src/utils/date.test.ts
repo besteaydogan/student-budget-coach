@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatDate,
   formatMonth,
+  getDaysUntilNextMonth,
   getLocalDate,
   getLocalMonth,
   parseLocalDate,
@@ -57,5 +58,15 @@ describe("month steps", () => {
 
   it("formats a month for display", () => {
     expect(formatMonth("2026-07")).toBe("July 2026");
+  });
+});
+
+describe("getDaysUntilNextMonth", () => {
+  it.each([
+    [new Date(2026, 6, 1), 31],
+    [new Date(2026, 6, 31), 1],
+    [new Date(2028, 1, 28), 2]
+  ])("counts from %s", (date, expected) => {
+    expect(getDaysUntilNextMonth(date)).toBe(expected);
   });
 });

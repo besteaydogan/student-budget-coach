@@ -45,3 +45,9 @@ export function formatMonth(month: YearMonthString): string {
     year: "numeric"
   });
 }
+
+/** Days until the next month starts: 1 on the last day of a month. */
+export function getDaysUntilNextMonth(date: Date = new Date()): number {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  return lastDay - date.getDate() + 1;
+}
