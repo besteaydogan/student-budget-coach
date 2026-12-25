@@ -95,7 +95,14 @@ export function DashboardScreen({ navigation }: DashboardScreenProps) {
             <View style={styles.section}>
               <View style={styles.sectionHeadingRow}>
                 <Text style={styles.sectionTitle}>Recent Transactions</Text>
-                <Text style={styles.sectionLink}>See All</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={12}
+                  onPress={() => navigation.navigate(routes.transactions)}
+                  style={({ pressed }) => pressed && styles.linkPressed}
+                >
+                  <Text style={styles.sectionLink}>See All</Text>
+                </Pressable>
               </View>
               <View style={styles.transactionList}>
                 {summary.recent_transactions.map((transaction) => (

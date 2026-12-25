@@ -6,6 +6,7 @@ export const routes = {
   add: "Add",
   addExpense: "AddExpense",
   addIncome: "AddIncome",
+  transactions: "Transactions",
   budget: "Budget",
   insights: "Insights",
   profile: "Profile"
