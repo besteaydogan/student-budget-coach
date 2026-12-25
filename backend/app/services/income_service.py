@@ -1,7 +1,8 @@
-from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from app.core.database import DictConnection
+from app.core.dates import month_start
 from app.schemas.common import DeleteResponse, IncomeSource
 from app.schemas.income import (
     IncomeCreate,
@@ -9,54 +10,48 @@ from app.schemas.income import (
     IncomeResponse,
     IncomeUpdate,
 )
+from app.services import transactions
+from app.services.transactions import TransactionTable
 
-PLACEHOLDER_ID = UUID("00000000-0000-4000-8000-000000000002")
-
-
-def _sample_income() -> IncomeResponse:
-    now = datetime.now(UTC)
-    return IncomeResponse(
-        id=PLACEHOLDER_ID,
-        amount=Decimal("2500.00"),
-        source=IncomeSource.SCHOLARSHIP,
-        income_date=date(2026, 7, 1),
-        note="Monthly scholarship",
-        created_at=now,
-        updated_at=now,
-    )
+INCOMES = TransactionTable(
+    name="incomes",
+    category_type="income",
+    category_field="source",
+    date_field="income_date",
+)
 
 
 def list_incomes(
-    month: str | None = None, source: IncomeSource | None = None
+    db: DictConnection,
+    user_id: UUID,
+    month: str | None = None,
+    source: IncomeSource | None = None,
 ) -> IncomeListResponse:
-    items = [
-        item
-        for item in [_sample_income()]
-        if month in (None, item.income_date.strftime("%Y-%m"))
-        and source in (None, item.source)
-    ]
+    rows = transactions.list_transactions(
+        db, INCOMES, user_id, month_start(month) if month else None, source
+    )
     return IncomeListResponse(
-        items=items, total_amount=sum((i.amount for i in items), Decimal(0))
+        items=[IncomeResponse.model_validate(row) for row in rows],
+        total_amount=sum((row["amount"] for row in rows), Decimal(0)),
     )
 
 
-def create_income(payload: IncomeCreate) -> IncomeResponse:
-    now = datetime.now(UTC)
-    return IncomeResponse(
-        id=PLACEHOLDER_ID,
-        amount=payload.amount,
-        source=payload.source,
-        income_date=payload.income_date,
-        note=payload.note,
-        created_at=now,
-        updated_at=now,
+def create_income(
+    db: DictConnection, user_id: UUID, payload: IncomeCreate
+) -> IncomeResponse:
+    row = transactions.create_transaction(db, INCOMES, user_id, payload.model_dump())
+    return IncomeResponse.model_validate(row)
+
+
+def update_income(
+    db: DictConnection, user_id: UUID, income_id: UUID, payload: IncomeUpdate
+) -> IncomeResponse:
+    row = transactions.update_transaction(
+        db, INCOMES, user_id, income_id, payload.model_dump(exclude_unset=True)
     )
+    return IncomeResponse.model_validate(row)
 
 
-def update_income(income_id: UUID, payload: IncomeUpdate) -> IncomeResponse:
-    income = _sample_income().model_copy(update={"id": income_id})
-    return income.model_copy(update=payload.model_dump(exclude_unset=True))
-
-
-def delete_income(income_id: UUID) -> DeleteResponse:
+def delete_income(db: DictConnection, user_id: UUID, income_id: UUID) -> DeleteResponse:
+    transactions.delete_transaction(db, INCOMES, user_id, income_id)
     return DeleteResponse(deleted=True, id=income_id)

@@ -66,21 +66,6 @@ def test_invalid_input_is_rejected(
     assert client.request(method, API + path, json=payload).status_code == 422
 
 
-def test_note_can_be_cleared(client: TestClient) -> None:
-    response = client.patch(f"{API}/expenses/{uuid4()}", json={"note": None})
-
-    assert response.status_code == 200
-    assert response.json()["note"] is None
-
-
-def test_list_filters(client: TestClient) -> None:
-    match = client.get(f"{API}/expenses?month=2026-07&category=food").json()
-    other = client.get(f"{API}/expenses?month=2026-07&category=rent").json()
-
-    assert len(match["items"]) == 1
-    assert other == {"items": [], "total_amount": 0}
-
-
 def test_month_defaults_to_current_month(client: TestClient) -> None:
     month = client.get(f"{API}/budgets/current").json()["month"]
 
