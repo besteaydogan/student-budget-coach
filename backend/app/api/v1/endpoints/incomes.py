@@ -2,6 +2,8 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
+from app.core.auth import CurrentUserId
+from app.core.database import UserDb
 from app.schemas.common import DeleteResponse, IncomeSource, YearMonth
 from app.schemas.income import (
     IncomeCreate,
@@ -18,24 +20,35 @@ from app.services.income_service import (
 
 router = APIRouter()
 
+NOT_FOUND = {404: {"description": "No such income for this user"}}
+
 
 @router.get("", response_model=IncomeListResponse)
 def read_incomes(
-    month: YearMonth | None = None, source: IncomeSource | None = None
+    db: UserDb,
+    user_id: CurrentUserId,
+    month: YearMonth | None = None,
+    source: IncomeSource | None = None,
 ) -> IncomeListResponse:
-    return list_incomes(month, source)
+    return list_incomes(db, user_id, month, source)
 
 
 @router.post("", response_model=IncomeResponse)
-def add_income(payload: IncomeCreate) -> IncomeResponse:
-    return create_income(payload)
+def add_income(
+    db: UserDb, user_id: CurrentUserId, payload: IncomeCreate
+) -> IncomeResponse:
+    return create_income(db, user_id, payload)
 
 
-@router.patch("/{income_id}", response_model=IncomeResponse)
-def edit_income(income_id: UUID, payload: IncomeUpdate) -> IncomeResponse:
-    return update_income(income_id, payload)
+@router.patch("/{income_id}", response_model=IncomeResponse, responses=NOT_FOUND)
+def edit_income(
+    db: UserDb, user_id: CurrentUserId, income_id: UUID, payload: IncomeUpdate
+) -> IncomeResponse:
+    return update_income(db, user_id, income_id, payload)
 
 
-@router.delete("/{income_id}", response_model=DeleteResponse)
-def remove_income(income_id: UUID) -> DeleteResponse:
-    return delete_income(income_id)
+@router.delete("/{income_id}", response_model=DeleteResponse, responses=NOT_FOUND)
+def remove_income(
+    db: UserDb, user_id: CurrentUserId, income_id: UUID
+) -> DeleteResponse:
+    return delete_income(db, user_id, income_id)
