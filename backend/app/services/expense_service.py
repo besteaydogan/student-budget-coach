@@ -1,7 +1,8 @@
-from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from app.core.database import DictConnection
+from app.core.dates import month_start
 from app.schemas.common import DeleteResponse, ExpenseCategory
 from app.schemas.expense import (
     ExpenseCreate,
@@ -9,54 +10,50 @@ from app.schemas.expense import (
     ExpenseResponse,
     ExpenseUpdate,
 )
+from app.services import transactions
+from app.services.transactions import TransactionTable
 
-PLACEHOLDER_ID = UUID("00000000-0000-4000-8000-000000000001")
-
-
-def _sample_expense() -> ExpenseResponse:
-    now = datetime.now(UTC)
-    return ExpenseResponse(
-        id=PLACEHOLDER_ID,
-        amount=Decimal("120.50"),
-        category=ExpenseCategory.FOOD,
-        expense_date=date(2026, 7, 6),
-        note="Lunch",
-        created_at=now,
-        updated_at=now,
-    )
+EXPENSES = TransactionTable(
+    name="expenses",
+    category_type="expense",
+    category_field="category",
+    date_field="expense_date",
+)
 
 
 def list_expenses(
-    month: str | None = None, category: ExpenseCategory | None = None
+    db: DictConnection,
+    user_id: UUID,
+    month: str | None = None,
+    category: ExpenseCategory | None = None,
 ) -> ExpenseListResponse:
-    items = [
-        item
-        for item in [_sample_expense()]
-        if month in (None, item.expense_date.strftime("%Y-%m"))
-        and category in (None, item.category)
-    ]
+    rows = transactions.list_transactions(
+        db, EXPENSES, user_id, month_start(month) if month else None, category
+    )
     return ExpenseListResponse(
-        items=items, total_amount=sum((i.amount for i in items), Decimal(0))
+        items=[ExpenseResponse.model_validate(row) for row in rows],
+        total_amount=sum((row["amount"] for row in rows), Decimal(0)),
     )
 
 
-def create_expense(payload: ExpenseCreate) -> ExpenseResponse:
-    now = datetime.now(UTC)
-    return ExpenseResponse(
-        id=PLACEHOLDER_ID,
-        amount=payload.amount,
-        category=payload.category,
-        expense_date=payload.expense_date,
-        note=payload.note,
-        created_at=now,
-        updated_at=now,
+def create_expense(
+    db: DictConnection, user_id: UUID, payload: ExpenseCreate
+) -> ExpenseResponse:
+    row = transactions.create_transaction(db, EXPENSES, user_id, payload.model_dump())
+    return ExpenseResponse.model_validate(row)
+
+
+def update_expense(
+    db: DictConnection, user_id: UUID, expense_id: UUID, payload: ExpenseUpdate
+) -> ExpenseResponse:
+    row = transactions.update_transaction(
+        db, EXPENSES, user_id, expense_id, payload.model_dump(exclude_unset=True)
     )
+    return ExpenseResponse.model_validate(row)
 
 
-def update_expense(expense_id: UUID, payload: ExpenseUpdate) -> ExpenseResponse:
-    expense = _sample_expense().model_copy(update={"id": expense_id})
-    return expense.model_copy(update=payload.model_dump(exclude_unset=True))
-
-
-def delete_expense(expense_id: UUID) -> DeleteResponse:
+def delete_expense(
+    db: DictConnection, user_id: UUID, expense_id: UUID
+) -> DeleteResponse:
+    transactions.delete_transaction(db, EXPENSES, user_id, expense_id)
     return DeleteResponse(deleted=True, id=expense_id)

@@ -165,4 +165,7 @@ def test_deleting_the_account_deletes_its_records(db: psycopg.Connection) -> Non
 
     db.execute("delete from auth.users where id = %s", (ada,))
 
-    assert db.execute("select count(*) from public.expenses").fetchone() == (0,)
+    left = db.execute(
+        "select count(*) from public.expenses where user_id = %s", (ada,)
+    ).fetchone()
+    assert left == (0,)
