@@ -19,29 +19,54 @@ import { incomeTypes, type IncomeType } from "../constants/incomeTypes";
 import { colors, fonts, spacing } from "../constants/theme";
 import { NOTE_MAX_LENGTH, useTransactionForm } from "../hooks/useTransactionForm";
 import { routes } from "../navigation/routes";
-import { createIncome } from "../services/incomeApi";
+import {
+  createIncome,
+  deleteIncome,
+  updateIncome
+} from "../services/incomeApi";
 import type { IncomeSource } from "../types/api";
 import type { RootStackParamList } from "../types/navigation";
+import { confirmDestructive } from "../utils/confirm";
 
 type AddIncomeScreenProps = NativeStackScreenProps<
   RootStackParamList,
   "AddIncome"
 >;
 
-export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
+export function AddIncomeScreen({ navigation, route }: AddIncomeScreenProps) {
+  const editing = route.params?.transaction;
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
   const contentWidth = Math.min(width - spacing.md * 2, 448);
   const typeChipWidth = Math.floor((contentWidth - 12) / 2);
   const form = useTransactionForm<IncomeSource>({
+    initial: editing && {
+      amount: editing.amount,
+      date: editing.transaction_date,
+      note: editing.note,
+      option: editing.source ?? "other"
+    },
+    onDone: closeForm,
     optionRequiredMessage: "Choose an income type.",
+    remove: editing && (() => deleteIncome(editing.id)),
     resource: "income",
-    save: ({ amount, date, note, option }) =>
-      createIncome({ amount, source: option, income_date: date, note }),
+    save: ({ amount, date, note, option }) => {
+      const input = { amount, source: option, income_date: date, note };
+      return editing ? updateIncome(editing.id, input) : createIncome(input);
+    },
     savedMessage: "Income saved."
   });
 
-  function handleCancel() {
+  function handleDelete() {
+    confirmDestructive({
+      confirmLabel: "Delete",
+      message: "This cannot be undone.",
+      onConfirm: () => void form.removeRecord(),
+      title: "Delete this income?"
+    });
+  }
+
+  function closeForm() {
     if (navigation.canGoBack()) {
       navigation.goBack();
       return;
@@ -64,9 +89,13 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
         >
           <View style={[styles.content, { maxWidth: contentWidth }]}>
             <View style={styles.header}>
-              <Text style={styles.title}>Add Income</Text>
+              <Text style={styles.title}>
+                {editing ? "Edit Income" : "Add Income"}
+              </Text>
               <Text style={styles.subtitle}>
-                Record money coming in and keep your plan up to date.
+                {editing
+                  ? "Correct the details or delete this record."
+                  : "Record money coming in and keep your plan up to date."}
               </Text>
             </View>
 
@@ -149,13 +178,35 @@ export function AddIncomeScreen({ navigation }: AddIncomeScreenProps) {
                 ]}
               >
                 <Text style={styles.saveButtonText}>
-                  {form.isSubmitting ? "Saving..." : "Save Income"}
+                  {form.isSubmitting && !form.isRemoving
+                    ? "Saving..."
+                    : editing
+                      ? "Save Changes"
+                      : "Save Income"}
                 </Text>
               </Pressable>
 
+              {editing ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={form.isSubmitting}
+                  onPress={handleDelete}
+                  style={({ pressed }) => [
+                    styles.cancelButton,
+                    styles.deleteButton,
+                    form.isSubmitting && styles.disabledButton,
+                    pressed && styles.cancelButtonPressed
+                  ]}
+                >
+                  <Text style={[styles.cancelButtonText, styles.deleteButtonText]}>
+                    {form.isRemoving ? "Deleting..." : "Delete Income"}
+                  </Text>
+                </Pressable>
+              ) : null}
+
               <Pressable
                 accessibilityRole="button"
-                onPress={handleCancel}
+                onPress={closeForm}
                 style={({ pressed }) => [
                   styles.cancelButton,
                   pressed && styles.cancelButtonPressed
@@ -432,6 +483,12 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: spacing.md,
     paddingVertical: 13
+  },
+  deleteButton: {
+    borderColor: colors.danger
+  },
+  deleteButtonText: {
+    color: colors.danger
   },
   cancelButtonPressed: {
     backgroundColor: colors.surfaceLow,

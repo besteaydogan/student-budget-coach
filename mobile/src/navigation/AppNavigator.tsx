@@ -8,7 +8,8 @@ import {
   AddExpenseScreen,
   AddIncomeScreen,
   LoginScreen,
-  RegisterScreen
+  RegisterScreen,
+  TransactionsScreen
 } from "../screens";
 import type { RootStackParamList } from "../types/navigation";
 import { MainTabs } from "./MainTabs";
@@ -46,6 +47,10 @@ export function AppNavigator() {
             <Stack.Screen component={MainTabs} name={routes.main} />
             <Stack.Screen component={AddExpenseScreen} name={routes.addExpense} />
             <Stack.Screen component={AddIncomeScreen} name={routes.addIncome} />
+            <Stack.Screen
+              component={TransactionsScreen}
+              name={routes.transactions}
+            />
           </>
         ) : (
           <>

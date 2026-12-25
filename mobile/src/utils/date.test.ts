@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatDate,
+  formatMonth,
   getLocalDate,
   getLocalMonth,
-  parseLocalDate
+  parseLocalDate,
+  shiftMonth
 } from "./date";
 
 // vitest.config.mts runs the tests in Europe/Istanbul (UTC+3).
@@ -41,5 +43,19 @@ describe("picked dates", () => {
 
   it("formats a date for display", () => {
     expect(formatDate("2026-07-05")).toBe("5 Jul 2026");
+  });
+});
+
+describe("month steps", () => {
+  it.each([
+    ["2026-01", -1, "2025-12"],
+    ["2026-12", 1, "2027-01"],
+    ["2026-03", -1, "2026-02"]
+  ])("moves %s by %d", (month, by, expected) => {
+    expect(shiftMonth(month, by)).toBe(expected);
+  });
+
+  it("formats a month for display", () => {
+    expect(formatMonth("2026-07")).toBe("July 2026");
   });
 });

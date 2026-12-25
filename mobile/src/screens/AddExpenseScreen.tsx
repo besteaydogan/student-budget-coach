@@ -22,29 +22,54 @@ import {
 import { colors, fonts, spacing } from "../constants/theme";
 import { NOTE_MAX_LENGTH, useTransactionForm } from "../hooks/useTransactionForm";
 import { routes } from "../navigation/routes";
-import { createExpense } from "../services/expenseApi";
+import {
+  createExpense,
+  deleteExpense,
+  updateExpense
+} from "../services/expenseApi";
 import type { ExpenseCategory } from "../types/api";
 import type { RootStackParamList } from "../types/navigation";
+import { confirmDestructive } from "../utils/confirm";
 
 type AddExpenseScreenProps = NativeStackScreenProps<
   RootStackParamList,
   "AddExpense"
 >;
 
-export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
+export function AddExpenseScreen({ navigation, route }: AddExpenseScreenProps) {
+  const editing = route.params?.transaction;
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
   const contentWidth = Math.min(width - spacing.md * 2, 448);
   const chipSize = Math.max(84, Math.floor((contentWidth - 24) / 3));
   const form = useTransactionForm<ExpenseCategory>({
+    initial: editing && {
+      amount: editing.amount,
+      date: editing.transaction_date,
+      note: editing.note,
+      option: editing.category ?? "other"
+    },
+    onDone: closeForm,
     optionRequiredMessage: "Choose a category.",
+    remove: editing && (() => deleteExpense(editing.id)),
     resource: "expense",
-    save: ({ amount, date, note, option }) =>
-      createExpense({ amount, category: option, expense_date: date, note }),
+    save: ({ amount, date, note, option }) => {
+      const input = { amount, category: option, expense_date: date, note };
+      return editing ? updateExpense(editing.id, input) : createExpense(input);
+    },
     savedMessage: "Expense saved."
   });
 
-  function handleCancel() {
+  function handleDelete() {
+    confirmDestructive({
+      confirmLabel: "Delete",
+      message: "This cannot be undone.",
+      onConfirm: () => void form.removeRecord(),
+      title: "Delete this expense?"
+    });
+  }
+
+  function closeForm() {
     if (navigation.canGoBack()) {
       navigation.goBack();
       return;
@@ -67,9 +92,13 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
         >
           <View style={[styles.content, { maxWidth: contentWidth }]}>
             <View style={styles.header}>
-              <Text style={styles.title}>Add Expense</Text>
+              <Text style={styles.title}>
+                {editing ? "Edit Expense" : "Add Expense"}
+              </Text>
               <Text style={styles.subtitle}>
-                Track your spending to stay on budget.
+                {editing
+                  ? "Correct the details or delete this record."
+                  : "Track your spending to stay on budget."}
               </Text>
             </View>
 
@@ -150,13 +179,35 @@ export function AddExpenseScreen({ navigation }: AddExpenseScreenProps) {
               >
                 <MaterialIcons color={colors.surface} name="check-circle" size={20} />
                 <Text style={styles.saveButtonText}>
-                  {form.isSubmitting ? "Saving..." : "Save Expense"}
+                  {form.isSubmitting && !form.isRemoving
+                    ? "Saving..."
+                    : editing
+                      ? "Save Changes"
+                      : "Save Expense"}
                 </Text>
               </Pressable>
 
+              {editing ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={form.isSubmitting}
+                  onPress={handleDelete}
+                  style={({ pressed }) => [
+                    styles.cancelButton,
+                    styles.deleteButton,
+                    form.isSubmitting && styles.disabledButton,
+                    pressed && styles.cancelButtonPressed
+                  ]}
+                >
+                  <Text style={[styles.cancelButtonText, styles.deleteButtonText]}>
+                    {form.isRemoving ? "Deleting..." : "Delete Expense"}
+                  </Text>
+                </Pressable>
+              ) : null}
+
               <Pressable
                 accessibilityRole="button"
-                onPress={handleCancel}
+                onPress={closeForm}
                 style={({ pressed }) => [
                   styles.cancelButton,
                   pressed && styles.cancelButtonPressed
@@ -430,6 +481,12 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: spacing.md,
     paddingVertical: 13
+  },
+  deleteButton: {
+    borderColor: colors.danger
+  },
+  deleteButtonText: {
+    color: colors.danger
   },
   cancelButtonPressed: {
     backgroundColor: colors.surfaceLow,

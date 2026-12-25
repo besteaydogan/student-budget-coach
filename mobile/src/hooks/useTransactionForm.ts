@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { refreshAfterSave } from "../services/queryClient";
 import type { ISODateString } from "../types/api";
 import { getLocalDate } from "../utils/date";
-import { getAmountError, parseAmount } from "../utils/money";
+import { getAmountError, parseAmount, toAmountInput } from "../utils/money";
 
 /** The API refuses longer notes. */
 export const NOTE_MAX_LENGTH = 280;
@@ -21,8 +21,13 @@ type TransactionFormErrors = {
 };
 
 type TransactionFormConfig<TOption extends string> = {
+  /** The record being edited; without it the form adds new records. */
+  initial?: TransactionValues<TOption>;
+  /** Called after an edit or a delete, when the lists are up to date. */
+  onDone: () => void;
   /** Shown when neither a category nor an income type is chosen. */
   optionRequiredMessage: string;
+  remove?: () => Promise<unknown>;
   resource: "expense" | "income";
   save: (values: TransactionValues<TOption>) => Promise<unknown>;
   savedMessage: string;
@@ -30,20 +35,36 @@ type TransactionFormConfig<TOption extends string> = {
 
 /** State shared by the expense and income forms. */
 export function useTransactionForm<TOption extends string>({
+  initial,
+  onDone,
   optionRequiredMessage,
+  remove,
   resource,
   save,
   savedMessage
 }: TransactionFormConfig<TOption>) {
   const client = useQueryClient();
-  const [amount, setAmount] = useState("");
-  const [option, setOption] = useState<TOption | null>(null);
-  const [date, setDate] = useState(() => getLocalDate());
-  const [note, setNote] = useState("");
+  const [amount, setAmount] = useState(
+    initial ? toAmountInput(initial.amount) : ""
+  );
+  const [option, setOption] = useState<TOption | null>(initial?.option ?? null);
+  const [date, setDate] = useState(() => initial?.date ?? getLocalDate());
+  const [note, setNote] = useState(initial?.note ?? "");
   const [errors, setErrors] = useState<TransactionFormErrors>({});
-  const mutation = useMutation({ mutationFn: save });
+  const mutation = useMutation({
+    mutationFn: save,
+    // An edit stays pending until the list behind the form shows it.
+    onSuccess: () => {
+      const refresh = refreshAfterSave(client, resource);
+      return initial ? refresh : undefined;
+    }
+  });
+  const removal = useMutation({
+    mutationFn: async () => remove?.(),
+    onSuccess: () => refreshAfterSave(client, resource)
+  });
   // A second tap can arrive before React disables the button.
-  const isSaving = useRef(false);
+  const isBusy = useRef(false);
 
   function clearFeedback(field?: keyof TransactionFormErrors) {
     if (field) {
@@ -51,10 +72,11 @@ export function useTransactionForm<TOption extends string>({
     }
 
     mutation.reset();
+    removal.reset();
   }
 
   async function submit() {
-    if (isSaving.current) {
+    if (isBusy.current) {
       return;
     }
 
@@ -62,7 +84,7 @@ export function useTransactionForm<TOption extends string>({
     const amountError = getAmountError(amount);
 
     if (amountError || numericAmount === null || !option) {
-      mutation.reset();
+      clearFeedback();
       setErrors({
         amount: amountError ?? undefined,
         option: option ? undefined : optionRequiredMessage
@@ -70,7 +92,8 @@ export function useTransactionForm<TOption extends string>({
       return;
     }
 
-    isSaving.current = true;
+    isBusy.current = true;
+    removal.reset();
 
     try {
       await mutation.mutateAsync({
@@ -83,15 +106,38 @@ export function useTransactionForm<TOption extends string>({
       // mutation.error is shown and the typed values stay in the form.
       return;
     } finally {
-      isSaving.current = false;
+      isBusy.current = false;
     }
 
-    void refreshAfterSave(client, resource);
+    if (initial) {
+      onDone();
+      return;
+    }
+
     setAmount("");
     setOption(null);
     setDate(getLocalDate());
     setNote("");
     setErrors({});
+  }
+
+  async function removeRecord() {
+    if (isBusy.current) {
+      return;
+    }
+
+    isBusy.current = true;
+    mutation.reset();
+
+    try {
+      await removal.mutateAsync();
+    } catch {
+      return;
+    } finally {
+      isBusy.current = false;
+    }
+
+    onDone();
   }
 
   return {
@@ -113,11 +159,13 @@ export function useTransactionForm<TOption extends string>({
       clearFeedback("option");
     },
     date,
-    errorMessage: mutation.error?.message ?? "",
+    errorMessage: (mutation.error ?? removal.error)?.message ?? "",
     errors,
-    isSubmitting: mutation.isPending,
+    isRemoving: removal.isPending,
+    isSubmitting: mutation.isPending || removal.isPending,
     note,
     option,
+    removeRecord,
     submit,
     successMessage: mutation.isSuccess ? savedMessage : ""
   };

@@ -31,3 +31,17 @@ export function formatDate(value: ISODateString): string {
     year: "numeric"
   });
 }
+
+/** "2026-01" moved by -1 becomes "2025-12". */
+export function shiftMonth(month: YearMonthString, by: number): YearMonthString {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return getLocalMonth(new Date(year, monthNumber - 1 + by, 1));
+}
+
+/** "2026-07" becomes "July 2026". */
+export function formatMonth(month: YearMonthString): string {
+  return parseLocalDate(`${month}-01`).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric"
+  });
+}
