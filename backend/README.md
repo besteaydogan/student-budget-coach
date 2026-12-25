@@ -59,4 +59,4 @@ Aynı kontroller her PR'da GitHub Actions üzerinde de çalışır (`.github/wor
 
 - `GET /health` ve `GET /api/v1/health` health check endpointleridir.
 - Diğer bütün uçlar `Authorization: Bearer <Supabase access token>` ister, yoksa 401 döner. Bunun için `.env` içinde `SUPABASE_URL` tanımlı olmalıdır.
-- Uçlar henüz örnek veri döndürür, veritabanı bağlantısı sonraki görevlerde eklenecektir.
+- Gelir ve gider uçları veritabanına bağlıdır. Profil, bütçe, dashboard ve içgörü uçları henüz örnek veri döndürür.

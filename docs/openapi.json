@@ -295,6 +295,9 @@
           "401": {
             "description": "Invalid or missing access token"
           },
+          "404": {
+            "description": "No such income for this user"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -343,6 +346,9 @@
           },
           "401": {
             "description": "Invalid or missing access token"
+          },
+          "404": {
+            "description": "No such income for this user"
           },
           "422": {
             "description": "Validation Error",
